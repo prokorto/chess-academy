@@ -39,7 +39,7 @@
 <h2 class="section-title">Тактическая тренировка</h2>
 <div class="layout">
   <div class="card">
-    <div class="puzzle-meta"><span class="pill" id="puzzleCounter">БАНК: 36 ПОЗИЦИЙ</span><span class="pill" id="puzzleLevel">НАЧАЛЬНЫЙ УРОВЕНЬ</span></div>
+    <div class="puzzle-meta"><span class="pill" id="puzzleCounter">БАНК ПОЗИЦИЙ</span><span class="pill" id="puzzleLevel">НАЧАЛЬНЫЙ УРОВЕНЬ</span></div>
     <h3 id="puzzleTitle">Найди лучший ход</h3>
     <p id="puzzleText" class="muted">Выбери фигуру и затем поле назначения на доске. Ход проверяется по шахматным правилам.</p>
     <div class="board puzzle-board" id="puzzleBoard" aria-label="Доска тактической задачи"></div>
@@ -61,7 +61,7 @@
     <div class="card">
       <h3>Темы в наборе</h3>
       <p>Мат в один ход · Вилка конём · Взятие ферзя · Взятие ладьи · Тактическое нападение.</p>
-      <p class="muted">Сейчас в наборе 36 проверяемых вариантов позиций. Набор будет расширяться отдельными тематическими сериями.</p>
+      <p class="muted" id="puzzleBankNote">Количество проверенных позиций будет показано после загрузки.</p>
     </div>
     <div class="card">
       <h3>Повторение</h3>
@@ -165,9 +165,12 @@ function transformUci(uci,mode){
   return transformSquare(uci.slice(0,2),mode)+transformSquare(uci.slice(2,4),mode)+uci.slice(4);
 }
 function buildPuzzleBank(){
-  const transforms=[["normal","Обычная позиция"],["mirror-files","Зеркально по вертикали"],["mirror-ranks","Зеркально по горизонтали"],["rotate-180","Поворот доски"]];
+  const allTransforms=[["normal","Обычная позиция"],["mirror-files","Зеркально по вертикали"],["mirror-ranks","Зеркально по горизонтали"],["rotate-180","Поворот доски"]];
   const bank=[];
-  for(const seed of puzzleSeeds)for(const [mode] of transforms){
+  for(const seed of puzzleSeeds){
+    // Reflections across ranks reverse pawn direction; keep pawn positions in their legal movement orientation.
+    const transforms=/[Pp]/.test(seed.fen.split(" ")[0])?allTransforms.slice(0,2):allTransforms;
+    for(const [mode] of transforms){
     try{
       const fen=transformFen(seed.fen,mode),solution=transformUci(seed.move,mode),target=seed.target?transformSquare(seed.target,mode):null;
       const test=new Chess(fen);
@@ -188,6 +191,7 @@ function buildPuzzleBank(){
       }
       bank.push({...seed,id:seed.id+"-"+mode,fen,solution,target,transformation:mode});
     }catch(error){console.warn("Skipped invalid tactic seed:",seed.id,mode,error);}
+    }
   }
   return bank;
 }
@@ -203,6 +207,7 @@ function renderTacticStats(){
   const state=readTacticProgress(),learned=state.solvedIds.length;
   const review=Object.values(state.records).filter(rec=>rec.wrong>rec.correct&&rec.nextAt<=state.step).length;
   $("tacticStats").textContent="Банк: "+puzzles.length+" позиций · Освоено: "+learned+" · Верных решений: "+state.correct+" · Ошибок: "+state.wrong;
+  $("puzzleBankNote").textContent="В базе "+puzzles.length+" легальных позиций. Задачи выбираются случайно, а ошибки возвращаются на повторение.";
   $("tacticReviewStats").textContent=review
     ? "Сейчас на повторении: "+review+" позиций. Задачи с ошибками возвращаются раньше."
     : "Ошибки сохраняются и возвращаются в тренировку после нескольких других задач.";
@@ -220,7 +225,7 @@ function chooseNextPuzzle(){
   else if(dueOther.length)pool=dueOther;
   else if(unseen.length)pool=unseen;
   else pool=puzzles.slice().sort((a,b)=>(state.records[a.id]?.attempts||0)-(state.records[b.id]?.attempts||0)).slice(0,Math.min(10,puzzles.length));
-  if(pool.length>1&&state.lastId)pool=pool.filter(p=>p.id!==state.lastId).concat(pool.filter(p=>p.id===state.lastId).slice(0,0));
+  if(pool.length>1&&state.lastId){const alternatives=pool.filter(p=>p.id!==state.lastId);if(alternatives.length)pool=alternatives;}
   const selected=pool[Math.floor(Math.random()*pool.length)]||puzzles[0];
   state.lastId=selected.id;writeTacticProgress(state);
   return selected;
