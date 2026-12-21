@@ -53,6 +53,10 @@
 .vision-board .sq.vision-correct{box-shadow:inset 0 0 0 5px #75946d}
 @media(max-width:600px){.vision-board{width:min(100%,340px)}}
 @media(max-width:600px){.lesson-filter-row{flex-direction:column}.lesson-card{align-items:flex-start;flex-direction:column}}
+.custom-puzzle-card textarea{min-height:80px}
+.custom-puzzle-card .field{margin:5px 0 10px}
+.custom-puzzle-list{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.custom-puzzle-list .lesson-card{padding:10px}
 .puzzle-mode-card{margin-bottom:14px}
 .puzzle-mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}
 .puzzle-mode{background:#302a21;border-color:#554937}
@@ -144,6 +148,24 @@
       <h3>Темы в наборе</h3>
       <p>Мат · Двойной удар · Вилка · Выигрыш ферзя · Выигрыш ладьи · Тактические взятия.</p>
       <p class="muted" id="puzzleBankNote">Количество проверенных позиций будет показано после загрузки.</p>
+    </div>
+    <div class="card">
+      <h3>Создать свою задачу</h3>
+      <label for="customPuzzleName">Название</label>
+      <input id="customPuzzleName" class="field" placeholder="Например, выигрыш ферзя">
+      <label for="customPuzzleFen">Позиция FEN</label>
+      <textarea id="customPuzzleFen" placeholder="Вставь FEN позиции..."></textarea>
+      <label for="customPuzzleMove">Правильный ход (UCI)</label>
+      <input id="customPuzzleMove" class="field" placeholder="Например, e2e4 или a7a8q">
+      <label for="customPuzzleTheme">Тема</label>
+      <select id="customPuzzleTheme" class="field">
+        <option>Мои задачи</option><option>Мат</option><option>Вилка</option><option>Двойной удар</option><option>Выигрыш фигуры</option><option>Эндшпиль</option>
+      </select>
+      <label for="customPuzzleExplanation">Объяснение решения</label>
+      <textarea id="customPuzzleExplanation" placeholder="Почему этот ход лучший?"></textarea>
+      <button class="primary" onclick="createCustomPuzzle()">Сохранить задачу</button>
+      <p id="customPuzzleFeedback" class="status">Ход будет проверен перед сохранением.</p>
+      <div id="customPuzzleList" class="lesson-list"></div>
     </div>
     <div class="card">
       <h3>Повторение и результаты</h3>
@@ -334,7 +356,7 @@ const puzzleSeeds=[
   {id:"knight-rook",title:"Конь забирает ладью",theme:"Тактическое взятие",level:"Начальный",type:"capture",capture:"r",fen:"7k/8/6r1/8/5N2/8/8/K7 w - - 0 1",move:"f4g6",prompt:"Найди прыжок коня, которым можно забрать чёрную ладью.",explanation:"Конь с f4 прыгает на g6 и забирает ладью."},
   {id:"bishop-rook-2",title:"Слон берёт ладью на другой диагонали",theme:"Тактическое взятие",level:"Начальный",type:"capture",capture:"r",fen:"7k/8/8/8/2r5/1B6/8/K7 w - - 0 1",move:"b3c4",prompt:"Найди взятие ладьи белым слоном на соседней диагонали.",explanation:"Слон с b3 забирает ладью на c4."}
 ];
-let puzzles=[];
+let puzzles=[],customPuzzles=[];
 let activePuzzle=null,puzzleGame=null,puzzleSelected=null,puzzleSolved=false,puzzleHintLevel=0,puzzleHintSquares=[],puzzleHadMistake=false;
 let puzzleMode="adaptive",puzzleThemeFilter="all",rushTimerHandle=null,rushSecondsRemaining=0,rushScore=0,rushMisses=0,rushRunning=false,ratedPuzzleRating=800,puzzleAdvanceHandle=null;
 function getStats(){return JSON.parse(localStorage.getItem('caStats')||'{"lessons":[],"puzzles":0,"games":0}')}
@@ -342,7 +364,7 @@ function setStats(s){localStorage.setItem('caStats',JSON.stringify(s));renderSta
 function renderStats(){let s=getStats();$('lessonCount').textContent=s.lessons.length;$('puzzleCount').textContent=s.puzzles;$('gameCount').textContent=s.games;$('lessonBar').style.width=Math.min(100,s.lessons.length/lessons.length*100)+'%';$('puzzleBar').style.width=Math.min(100,s.puzzles/30*100)+'%';$('pLessons').textContent=s.lessons.length;$('pPuzzles').textContent=s.puzzles;$('pGames').textContent=s.games}
 function show(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));if(id==='play'){renderBoard();startClockTimer()}if(id==='progress'){renderArchive();renderAchievements();renderAnalytics()}}
 $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-view]');if(b)show(b.dataset.view)});
-function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderOpenings();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics()}
+function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderOpenings();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics()}
 
 function snapshotVariant(){variantHistory.push({winner:variantWinner,reason:variantEndReason,checks:{...threeCheckCount}});}
 function snapshotClock(){clockHistory.push({ms:{...clockMs},active:clockActiveColor,enabled:clockEnabled,increment:clockIncrementMs});}
@@ -877,29 +899,84 @@ function setPuzzleTheme(theme){
   updatePuzzleModeUI();renderPuzzle();
 }
 function initPuzzleThemes(){
-  const select=$("puzzleThemeSelect"),themes=[...new Set(puzzles.map(p=>p.theme))].sort((a,b)=>a.localeCompare(b,"ru"));
+  const select=$("puzzleThemeSelect"),current=select.value||"all",themes=[...new Set(allPuzzles().map(p=>p.theme))].sort((a,b)=>a.localeCompare(b,"ru"));
   select.innerHTML='<option value="all">Все темы</option>'+themes.map(theme=>'<option value="'+theme.replace(/"/g,"&quot;")+'">'+theme+'</option>').join("");
+  select.value=themes.includes(current)?current:"all";
 }
 
 function renderTacticStats(){
-  const state=readTacticProgress(),learned=state.solvedIds.length;
+  const state=readTacticProgress(),learned=state.solvedIds.length,totalPuzzles=allPuzzles().length;
   const review=Object.values(state.records).filter(rec=>rec.wrong>rec.correct&&rec.nextAt<=state.step).length;
-  $("tacticStats").textContent="Рейтинг задач: "+state.rating+" · Банк: "+puzzles.length+" · Освоено: "+learned+" · Верно: "+state.correct+" · Ошибок: "+state.wrong;
-  $("puzzleBankNote").textContent="В базе "+puzzles.length+" проверенных позиций. Задачи выбираются случайно, а ошибки возвращаются на повторение.";
+  $("tacticStats").textContent="Рейтинг задач: "+state.rating+" · Банк: "+totalPuzzles+" · Освоено: "+learned+" · Верно: "+state.correct+" · Ошибок: "+state.wrong;
+  $("puzzleBankNote").textContent="В базе "+totalPuzzles+" позиций, включая "+customPuzzles.length+" твоих задач. Ошибки возвращаются на повторение.";
   $("tacticReviewStats").textContent=review
     ? "Готовы к повторению: "+review+" позиций. Ошибочные задачи возвращаются раньше."
     : "Ошибки сохраняются и возвращаются в тренировку после нескольких других задач.";
   $("puzzleRushRecord").textContent="Лучшие результаты — Rush 3 мин: "+state.rushBest3+" · Rush 5 мин: "+state.rushBest5+" · Выживание: "+state.rushBestSurvival;
 }
+function allPuzzles(){return puzzles.concat(customPuzzles);}
 function currentPuzzlePool(){
-  let pool=puzzles;
+  let pool=allPuzzles();
   if(puzzleThemeFilter!=="all")pool=pool.filter(p=>p.theme===puzzleThemeFilter);
   if(puzzleMode==="missed"){
     const state=readTacticProgress();
     const missed=pool.filter(p=>(state.records[p.id]?.wrong||0)>(state.records[p.id]?.correct||0));
     if(missed.length)return missed;
   }
-  return pool.length?pool:puzzles;
+  return pool.length?pool:allPuzzles();
+}
+function loadCustomPuzzles(){
+  try{
+    const saved=JSON.parse(localStorage.getItem("caCustomPuzzles")||"[]"),valid=[];
+    saved.forEach(item=>{
+      try{
+        const test=new Chess(item.fen);
+        const legal=test.moves({verbose:true}).some(m=>m.from+m.to+(m.promotion||"")===item.solution);
+        if(legal&&item.id&&item.name)valid.push(item);
+      }catch(error){console.warn("Skipped an invalid saved custom puzzle",error);}
+    });
+    return valid;
+  }catch(error){return [];}
+}
+function persistCustomPuzzles(){localStorage.setItem("caCustomPuzzles",JSON.stringify(customPuzzles));}
+function createCustomPuzzle(){
+  const name=$("customPuzzleName").value.trim()||"Моя шахматная задача";
+  const fen=$("customPuzzleFen").value.trim();
+  const solution=$("customPuzzleMove").value.trim().toLowerCase().replace(/\s+/g,"");
+  const theme=$("customPuzzleTheme").value||"Мои задачи";
+  const explanation=$("customPuzzleExplanation").value.trim()||"Разбери ответ и найди, какие угрозы создаёт этот ход.";
+  if(!fen||!solution){$("customPuzzleFeedback").textContent="Заполни FEN и правильный ход.";return;}
+  try{
+    const test=new Chess(fen);
+    const candidate=test.moves({verbose:true}).find(m=>m.from+m.to+(m.promotion||"")===solution);
+    if(!candidate){$("customPuzzleFeedback").textContent="Этот ход нелегален в указанной позиции. Проверь UCI и FEN.";return;}
+    const id="user-"+Date.now();
+    customPuzzles.push({
+      id,name,theme,level:"Моя",type:"custom",fen,solution,
+      prompt:"Найди задуманный ход в позиции. Выбери фигуру, затем поле назначения.",
+      explanation,createdAt:new Date().toISOString()
+    });
+    persistCustomPuzzles();initPuzzleThemes();renderTacticStats();renderCustomPuzzleList();
+    puzzleMode="custom";puzzleThemeFilter=theme;$("puzzleThemeSelect").value=theme;
+    renderPuzzle();
+    $("customPuzzleFeedback").textContent="Задача сохранена и открыта для решения.";
+  }catch(error){
+    $("customPuzzleFeedback").textContent="FEN некорректен: "+(error.message||"проверь формат позиции");
+  }
+}
+function deleteCustomPuzzle(id){
+  customPuzzles=customPuzzles.filter(p=>p.id!==id);persistCustomPuzzles();initPuzzleThemes();renderTacticStats();renderCustomPuzzleList();
+  if(activePuzzle?.id===id)renderPuzzle();
+}
+function renderCustomPuzzleList(){
+  const target=$("customPuzzleList");if(!target)return;target.innerHTML="";
+  if(!customPuzzles.length){target.textContent="Пока нет собственных задач.";return;}
+  customPuzzles.forEach(p=>{
+    const row=document.createElement("div");row.className="card lesson-card";
+    const name=document.createElement("b");name.textContent=p.name;
+    const remove=document.createElement("button");remove.textContent="Удалить";remove.onclick=()=>deleteCustomPuzzle(p.id);
+    row.append(name,remove);target.append(row);
+  });
 }
 function chooseNextPuzzle(){
   const state=readTacticProgress();state.step++;
@@ -1010,7 +1087,7 @@ function renderPuzzle(){
   puzzleGame=new Chess(activePuzzle.fen);puzzleSelected=null;puzzleSolved=false;puzzleHintLevel=0;puzzleHintSquares=[];puzzleHadMistake=false;
   const state=readTacticProgress();
   const modeNames={adaptive:"АДАПТИВНАЯ ТРЕНИРОВКА",custom:"ТЕМАТИЧЕСКАЯ ТРЕНИРОВКА",rated:"РЕЙТИНГОВЫЕ ЗАДАЧИ",daily:"ЗАДАЧА ДНЯ",missed:"ПОВТОРЕНИЕ ОШИБОК",rush3:"PUZZLE RUSH · 3 МИН",rush5:"PUZZLE RUSH · 5 МИН",survival:"РЕЖИМ ВЫЖИВАНИЯ"};
-  $("puzzleCounter").textContent=puzzleMode==="daily"?"ЗАДАЧА ДНЯ · "+new Date().toLocaleDateString("ru-RU"):"БАНК: "+puzzles.length+" · №"+state.step;
+  $("puzzleCounter").textContent=puzzleMode==="daily"?"ЗАДАЧА ДНЯ · "+new Date().toLocaleDateString("ru-RU"):"БАНК: "+allPuzzles().length+" · №"+state.step;
   $("puzzleLevel").textContent=activePuzzle.level.toUpperCase()+" · "+activePuzzle.theme.toUpperCase();
   $("puzzleTitle").textContent=activePuzzle.title;
   $("puzzleText").textContent=activePuzzle.prompt;
@@ -1368,12 +1445,12 @@ function renderAnalytics(){
   $("pGames").textContent=getArchive().length;
 }
 function saveProfile(){localStorage.setItem('caProfile',$('profileName').value);$('profileMsg').textContent='Подпись сохранена на этом устройстве.'}
-function exportData(){let data={stats:getStats(),profile:localStorage.getItem('caProfile')||'',tactics:readTacticProgress(),openings:readOpeningProgress(),archive:getArchive(),vision:JSON.parse(localStorage.getItem('caVisionStats')||'{"best":0,"sessions":0}')};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='chess-academy-progress.json';a.click();URL.revokeObjectURL(a.href)}
-function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.stats)localStorage.setItem('caStats',JSON.stringify(d.stats));if(d.profile)localStorage.setItem('caProfile',d.profile);if(d.tactics)localStorage.setItem('caTacticProgress',JSON.stringify(d.tactics));if(d.openings)localStorage.setItem('caOpeningProgress',JSON.stringify(d.openings));if(d.archive)localStorage.setItem('caGameArchive',JSON.stringify(d.archive));if(d.vision)localStorage.setItem('caVisionStats',JSON.stringify(d.vision));renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics();alert('Прогресс импортирован.')}catch(err){alert('Файл не распознан.')}};r.readAsText(f)}
+function exportData(){let data={stats:getStats(),profile:localStorage.getItem('caProfile')||'',tactics:readTacticProgress(),openings:readOpeningProgress(),customPuzzles:customPuzzles,archive:getArchive(),vision:JSON.parse(localStorage.getItem('caVisionStats')||'{"best":0,"sessions":0}')};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='chess-academy-progress.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.stats)localStorage.setItem('caStats',JSON.stringify(d.stats));if(d.profile)localStorage.setItem('caProfile',d.profile);if(d.tactics)localStorage.setItem('caTacticProgress',JSON.stringify(d.tactics));if(d.openings)localStorage.setItem('caOpeningProgress',JSON.stringify(d.openings));if(d.customPuzzles){customPuzzles=d.customPuzzles;persistCustomPuzzles();initPuzzleThemes();renderCustomPuzzleList();}if(d.archive)localStorage.setItem('caGameArchive',JSON.stringify(d.archive));if(d.vision)localStorage.setItem('caVisionStats',JSON.stringify(d.vision));renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics();alert('Прогресс импортирован.')}catch(err){alert('Файл не распознан.')}};r.readAsText(f)}
 function botMode(){return $('mode').value==='bot'}
 
 Object.assign(window, {
-  show, newGame, openLesson, completeLesson, nextPuzzle, hintPuzzle, resetTacticPuzzle, setPuzzleMode, setPuzzleTheme, startPuzzleRush, stopPuzzleRush,
+  show, newGame, openLesson, completeLesson, nextPuzzle, hintPuzzle, resetTacticPuzzle, createCustomPuzzle, deleteCustomPuzzle, setPuzzleMode, setPuzzleTheme, startPuzzleRush, stopPuzzleRush,
   undo, resetGame, flipBoard, copyPGN, completePromotion, cancelPromotion, checkStockfish, analyzePGNwithEngine, loadEngineReviewPosition,
   loadOpening, startOpeningQuiz, nextOpeningQuiz, answerOpeningQuiz, closeOpeningQuiz, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, loadCustomFen, copyCurrentFEN, loadEndgame, startVisionTrainer, stopVisionTrainer, visionSquareClick, loadArchivedGame, copyArchivePGN, renderArchive, renderAchievements, renderAnalytics, saveProfile, exportData, importData
 });
@@ -1390,6 +1467,7 @@ async function loadChessLibrary() {
     }
     Chess = loaded.Chess;
     puzzles = buildPuzzleBank();
+    customPuzzles = loadCustomPuzzles();
     openings = buildOpeningLibrary();
     init();
   } catch (error) {
