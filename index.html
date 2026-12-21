@@ -34,6 +34,14 @@
 .lesson-choice.wrong{border-color:#bd6d61;background:#3a2824}
 .lesson-challenge{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
 .lesson-level{font:11px Arial;letter-spacing:1px;color:var(--gold)}
+.opening-tools{margin-bottom:14px}
+.opening-filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.opening-filters .field{margin:0;min-width:170px;flex:1}
+.opening-quiz{margin-bottom:14px}
+.opening-quiz[hidden]{display:none}
+.opening-card .opening-line{font-family:monospace;font-size:13px;overflow-wrap:anywhere}
+.opening-card .opening-plan{min-height:44px}
+@media(max-width:600px){.opening-filters{align-items:stretch}.opening-filters .field{width:100%;flex-basis:100%}}
 .vision-board{width:min(100%,390px);margin:10px auto 0}
 .vision-board .sq{font-size:clamp(10px,2vw,17px)}
 .vision-board .sq.vision-correct{box-shadow:inset 0 0 0 5px #75946d}
@@ -139,7 +147,32 @@
   </div>
 </div>
 </section>
-<section class="view" id="openings"><h2 class="section-title">Дебютная библиотека</h2><div class="cards" id="openingCards"></div></section>
+<section class="view" id="openings">
+<h2 class="section-title">Дебютная библиотека и тренажёр</h2>
+<p class="muted">Изучай основные планы, повторяй ходы и тренируй узнавание дебютов по записи партии.</p>
+<div class="card opening-tools">
+  <div class="opening-filters">
+    <select id="openingSideFilter" class="field" onchange="renderOpenings()">
+      <option value="all">За белых и чёрных</option>
+      <option value="white">За белых</option>
+      <option value="black">За чёрных</option>
+    </select>
+    <input id="openingSearch" class="field" placeholder="Поиск дебюта..." oninput="renderOpenings()">
+    <button class="primary" onclick="startOpeningQuiz()">Тренажёр дебютов</button>
+  </div>
+  <p id="openingCount" class="muted"></p>
+</div>
+<div id="openingQuizPanel" class="card opening-quiz" hidden>
+  <div class="puzzle-meta"><span class="pill" id="openingQuizCounter">ДЕБЮТ · 1/…</span><span class="pill">ПРОВЕРКА ПАМЯТИ</span></div>
+  <h3>Узнай дебют по первым ходам</h3>
+  <p class="muted" id="openingQuizLine"></p>
+  <div id="openingQuizOptions" class="lesson-list"></div>
+  <p id="openingQuizFeedback" class="status">Выбери название дебюта.</p>
+  <p id="openingQuizExplanation" class="muted" hidden></p>
+  <div class="controls"><button onclick="nextOpeningQuiz()">Следующий вопрос →</button><button onclick="closeOpeningQuiz()">Закрыть тренажёр</button></div>
+</div>
+<div class="cards" id="openingCards"></div>
+</section>
 <section class="view" id="practice">
 <h2 class="section-title">Практика</h2>
 <p class="muted">Тренируй реальные позиции: эндшпили против Stockfish, собственные позиции по FEN и зрение шахматной доски.</p>
@@ -249,7 +282,31 @@ const lessons=[
   {title:"Расчёт форсированных вариантов",level:"Продвинутый",course:"Расчёт вариантов",text:"В форсированных вариантах рассчитывай не только свой первый ход, но и лучшие ответы соперника. Ветви, где у соперника есть несколько сильных ответов, требуют особого внимания.",question:"Какой ответ соперника следует учитывать в первую очередь?",answers:["Самый сильный и наиболее форсированный ответ","Только тот, который выглядит слабым","Любой случайный ход"],correct:0,explain:"Вариант считается надёжным только после проверки наиболее сильных ответов соперника."},
   {title:"Подготовка к турниру",level:"Турнирный",course:"Турнирная практика",text:"Перед турниром повтори дебютные планы, основные эндшпили и типичные ошибки из собственных партий. Во время игры контролируй время и оставляй запас для критических решений.",question:"Что полезнее всего повторить перед турниром?",answers:["Свой дебютный репертуар, типичные ошибки и ключевые эндшпили","Только случайные ловушки","Только партии, которые закончились быстро"],correct:0,explain:"Подготовка по собственным слабым местам и ключевым структурам полезнее случайного заучивания ловушек."}
 ];
-const openings=[['Итальянская партия','1. e4 e5 2. Nf3 Nc6 3. Bc4','Открытая игра, развитие фигур и давление на f7.'],['Испанская партия','1. e4 e5 2. Nf3 Nc6 3. Bb5','Долгосрочное давление на центр и пешку e5.'],['Сицилианская защита','1. e4 c5','Асимметричная борьба и контригра чёрных.'],['Французская защита','1. e4 e6','Борьба за центр с характерной пешечной цепью.'],['Славянская защита','1. d4 d5 2. c4 c6','Надёжная структура и поддержка пешки d5.'],['Ферзевый гамбит','1. d4 d5 2. c4','Борьба за центр и развитие фигур.']];
+const openingSeeds=[
+  {id:"italian",name:"Итальянская партия",side:"white",line:"1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6",plan:"Быстрое развитие, контроль центра и давление на поле f7."},
+  {id:"ruy-lopez",name:"Испанская партия",side:"white",line:"1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6",plan:"Долгосрочное давление на коня c6 и пешку e5."},
+  {id:"scotch",name:"Шотландская партия",side:"white",line:"1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4",plan:"Раннее вскрытие центра и активная игра фигур."},
+  {id:"kings-gambit",name:"Королевский гамбит",side:"white",line:"1. e4 e5 2. f4 exf4 3. Nf3",plan:"Белые жертвуют пешку ради быстрого развития и открытых линий."},
+  {id:"vienna",name:"Венская партия",side:"white",line:"1. e4 e5 2. Nc3 Nf6 3. f4",plan:"Гибкое развитие коня и возможность пешечного наступления f4."},
+  {id:"queens-gambit",name:"Ферзевый гамбит",side:"white",line:"1. d4 d5 2. c4 e6 3. Nc3 Nf6",plan:"Борьба за центр и давление на пешку d5."},
+  {id:"london",name:"Лондонская система",side:"white",line:"1. d4 d5 2. Bf4 Nf6 3. e3 e6 4. Nf3",plan:"Надёжная расстановка слона на f4 и устойчивый пешечный центр."},
+  {id:"english",name:"Английское начало",side:"white",line:"1. c4 e5 2. Nc3 Nf6 3. g3",plan:"Фланговый контроль центра и гибкое развитие."},
+  {id:"reti",name:"Дебют Рети",side:"white",line:"1. Nf3 d5 2. c4 e6 3. g3",plan:"Гибкий контроль центра фигурами и фианкетто слона."},
+  {id:"catalan",name:"Каталонское начало",side:"white",line:"1. d4 Nf6 2. c4 e6 3. g3 d5 4. Bg2",plan:"Давление слоном g2 по длинной диагонали и контроль центра."},
+  {id:"sicilian",name:"Сицилианская защита",side:"black",line:"1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4",plan:"Асимметричная борьба за центр и контригра чёрных."},
+  {id:"french",name:"Французская защита",side:"black",line:"1. e4 e6 2. d4 d5 3. Nc3 Nf6",plan:"Пешечная структура с напряжением в центре и контригрой по линии c."},
+  {id:"caro-kann",name:"Защита Каро — Канн",side:"black",line:"1. e4 c6 2. d4 d5 3. Nc3 dxe4",plan:"Прочная пешечная структура и подготовка освобождающего ...d5."},
+  {id:"scandinavian",name:"Скандинавская защита",side:"black",line:"1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5",plan:"Немедленный вызов белому центру с ранним выводом ферзя."},
+  {id:"pirc",name:"Защита Пирца",side:"black",line:"1. e4 d6 2. d4 Nf6 3. Nc3 g6",plan:"Гипермодернистское давление на центр с фианкетто слона."},
+  {id:"alekhine",name:"Защита Алехина",side:"black",line:"1. e4 Nf6 2. e5 Nd5 3. d4 d6",plan:"Провоцировать пешки соперника на продвижение, затем атаковать центр."},
+  {id:"slav",name:"Славянская защита",side:"black",line:"1. d4 d5 2. c4 c6 3. Nf3 Nf6",plan:"Надёжно поддерживать пешку d5 и сохранять возможность развития слона c8."},
+  {id:"qgd",name:"Отказанный ферзевый гамбит",side:"black",line:"1. d4 d5 2. c4 e6 3. Nc3 Nf6",plan:"Укрепить центр и развивать фигуры без раннего принятия пешки c4."},
+  {id:"kings-indian",name:"Староиндийская защита",side:"black",line:"1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6",plan:"Фианкетто королевского слона и контратака против центра белых."},
+  {id:"nimzo-indian",name:"Нимцо-индийская защита",side:"black",line:"1. d4 Nf6 2. c4 e6 3. Nc3 Bb4",plan:"Связка коня c3 и борьба за контроль центральных полей."},
+  {id:"grunfeld",name:"Защита Грюнфельда",side:"black",line:"1. d4 Nf6 2. c4 g6 3. Nc3 d5",plan:"Разрешить белым занять центр, затем атаковать его фигурами и пешками."}
+];
+let openings=[];
+let openingQuizCurrent=null,openingQuizSolved=false,openingQuizStep=0;
 const puzzleSeeds=[
   {id:"queen-mate",title:"Мат ферзём",theme:"Мат в один ход",level:"Начальный",type:"mate",fen:"k7/8/1QK5/8/8/8/8/8 w - - 0 1",move:"b6b7",prompt:"Найди мат в один ход. Белые ходят.",explanation:"Ферзь ставит короля под шах. Поля отхода перекрыты, а ферзя защищает король."},
   {id:"back-rank-mate",title:"Мат по последней линии",theme:"Мат в один ход",level:"Средний",type:"mate",fen:"6k1/5ppp/8/5K2/8/8/4Q3/8 w - - 0 1",move:"e2e8",prompt:"Найди мат в один ход. Обрати внимание на ограниченное пространство вокруг чёрного короля.",explanation:"Ферзь вторгается на восьмую горизонталь. Пешки чёрных ограничивают короля и не дают ему уйти от шаха."},
@@ -483,8 +540,81 @@ function checkLessonAnswer(lessonIndex,answerIndex){
   if(correct)$("completeLessonButton").disabled=false;
 }
 function completeLesson(i){let s=getStats();if(!s.lessons.includes(i))s.lessons.push(i);setStats(s);renderLessons();$('lessonCheckResult').textContent='Урок отмечен как пройденный. Можно переходить дальше.';$('completeLessonButton').disabled=true}
-function renderOpenings(){$('openingCards').innerHTML=openings.map(o=>'<div class="card"><span class="pill">ДЕБЮТ</span><h3>'+o[0]+'</h3><p><b>'+o[1]+'</b></p><p class="muted">'+o[2]+'</p><button onclick="loadOpening(\''+o[1].replace(/'/g,'')+'\')">Посмотреть линию</button></div>').join('')}
-function loadOpening(line){show('play');resetGame();try{game.loadPgn(line);renderBoard()}catch(e){alert('Линию не удалось загрузить в этой версии.')}}
+function renderOpenings(){
+  const target=$("openingCards"),side=$("openingSideFilter")?.value||"all",query=($("openingSearch")?.value||"").trim().toLowerCase();
+  target.innerHTML="";
+  const visible=openings.filter(o=>(side==="all"||o.side===side)&&(!query||(o.name+" "+o.plan+" "+o.line).toLowerCase().includes(query)));
+  visible.forEach(o=>{
+    const card=document.createElement("div");card.className="card opening-card";
+    const tag=document.createElement("span");tag.className="pill";tag.textContent=o.side==="white"?"РЕПЕРТУАР БЕЛЫХ":"ЗАЩИТА ЧЁРНЫХ";
+    const title=document.createElement("h3");title.textContent=o.name;
+    const line=document.createElement("p");line.className="opening-line";line.textContent=o.line;
+    const plan=document.createElement("p");plan.className="muted opening-plan";plan.textContent=o.plan;
+    const button=document.createElement("button");button.className="primary";button.textContent="Открыть линию на доске";button.onclick=()=>loadOpening(o.line);
+    card.append(tag,title,line,plan,button);target.append(card);
+  });
+  $("openingCount").textContent="Показано "+visible.length+" из "+openings.length+" дебютов · "+(side==="all"?"все стороны":side==="white"?"за белых":"за чёрных");
+}
+function buildOpeningLibrary(){
+  const valid=[];
+  for(const item of openingSeeds){
+    try{
+      const test=new Chess();test.loadPgn(item.line);
+      if(!test.history().length)continue;
+      valid.push({...item,fen:test.fen(),moves:test.history({verbose:true})});
+    }catch(error){console.warn("Skipped invalid opening line:",item.id,error);}
+  }
+  return valid;
+}
+function loadOpening(line){
+  show("play");resetGame();
+  try{game.loadPgn(line);history=[];renderBoard();}
+  catch(error){alert("Не удалось загрузить дебютную линию: "+(error.message||error));}
+}
+function startOpeningQuiz(){
+  const panel=$("openingQuizPanel");panel.hidden=false;
+  openingQuizStep=0;nextOpeningQuiz();
+  panel.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function nextOpeningQuiz(){
+  if(!openings.length)return;
+  openingQuizStep++;
+  const state=readOpeningProgress();
+  const unseen=openings.filter(o=>!state.records[o.id]||!state.records[o.id].attempts);
+  const due=openings.filter(o=>state.records[o.id]&&state.records[o.id].nextAt<=state.step);
+  const pool=due.filter(o=>state.records[o.id].wrong>state.records[o.id].correct).length?due.filter(o=>state.records[o.id].wrong>state.records[o.id].correct):unseen.length?unseen:openings;
+  openingQuizCurrent=pool[Math.floor(Math.random()*pool.length)]||openings[0];openingQuizSolved=false;
+  const distractors=openings.filter(o=>o.id!==openingQuizCurrent.id).sort(()=>Math.random()-.5).slice(0,3);
+  const options=[...distractors,openingQuizCurrent].sort(()=>Math.random()-.5);
+  $("openingQuizCounter").textContent="ТРЕНИРОВКА №"+openingQuizStep+" · "+openings.length+" ДЕБЮТОВ";
+  $("openingQuizLine").textContent=openingQuizCurrent.line;
+  $("openingQuizFeedback").textContent="Выбери название дебюта.";
+  $("openingQuizExplanation").hidden=true;$("openingQuizExplanation").textContent="";
+  $("openingQuizOptions").innerHTML=options.map(o=>'<button class="lesson-choice" onclick="answerOpeningQuiz(\''+o.id+'\')">'+o.name+'</button>').join("");
+}
+function answerOpeningQuiz(id){
+  if(!openingQuizCurrent||openingQuizSolved)return;
+  const correct=id===openingQuizCurrent.id,state=readOpeningProgress(),rec=state.records[openingQuizCurrent.id]||{attempts:0,correct:0,wrong:0,nextAt:0};
+  rec.attempts++;
+  if(correct){rec.correct++;rec.nextAt=state.step+7;state.correct++;}
+  else{rec.wrong++;rec.nextAt=state.step+2;state.wrong++;}
+  state.step++;state.records[openingQuizCurrent.id]=rec;writeOpeningProgress(state);openingQuizSolved=correct;
+  $("openingQuizOptions").querySelectorAll("button").forEach(button=>{
+    button.disabled=correct;
+    if(button.textContent===openingQuizCurrent.name&&correct)button.classList.add("correct");
+    else if(button.getAttribute("onclick")?.includes(id)&&!correct)button.classList.add("wrong");
+  });
+  $("openingQuizFeedback").textContent=correct?"Верно! Это "+openingQuizCurrent.name+".":"Пока неверно. Попробуй ещё раз.";
+  $("openingQuizExplanation").textContent=openingQuizCurrent.plan;$("openingQuizExplanation").hidden=false;
+  if(correct)renderTacticStats();
+}
+function closeOpeningQuiz(){$("openingQuizPanel").hidden=true;}
+function readOpeningProgress(){
+  try{const state=JSON.parse(localStorage.getItem("caOpeningProgress")||"null");if(state&&state.records)return state;}
+  catch(error){console.warn("Opening progress could not be read",error);}
+  return {step:0,correct:0,wrong:0,records:{}};
+}
+function writeOpeningProgress(state){localStorage.setItem("caOpeningProgress",JSON.stringify(state));}
 function transformSquare(square,mode){
   let file=square.charCodeAt(0)-97,rank=Number(square[1])-1;
   if(mode==="mirror-files"||mode==="rotate-180")file=7-file;
@@ -1111,14 +1241,14 @@ function renderAnalytics(){
   $("pGames").textContent=getArchive().length;
 }
 function saveProfile(){localStorage.setItem('caProfile',$('profileName').value);$('profileMsg').textContent='Подпись сохранена на этом устройстве.'}
-function exportData(){let data={stats:getStats(),profile:localStorage.getItem('caProfile')||'',tactics:readTacticProgress(),archive:getArchive(),vision:JSON.parse(localStorage.getItem('caVisionStats')||'{"best":0,"sessions":0}')};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='chess-academy-progress.json';a.click();URL.revokeObjectURL(a.href)}
-function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.stats)localStorage.setItem('caStats',JSON.stringify(d.stats));if(d.profile)localStorage.setItem('caProfile',d.profile);if(d.tactics)localStorage.setItem('caTacticProgress',JSON.stringify(d.tactics));if(d.archive)localStorage.setItem('caGameArchive',JSON.stringify(d.archive));if(d.vision)localStorage.setItem('caVisionStats',JSON.stringify(d.vision));renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics();alert('Прогресс импортирован.')}catch(err){alert('Файл не распознан.')}};r.readAsText(f)}
+function exportData(){let data={stats:getStats(),profile:localStorage.getItem('caProfile')||'',tactics:readTacticProgress(),openings:readOpeningProgress(),archive:getArchive(),vision:JSON.parse(localStorage.getItem('caVisionStats')||'{"best":0,"sessions":0}')};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='chess-academy-progress.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.stats)localStorage.setItem('caStats',JSON.stringify(d.stats));if(d.profile)localStorage.setItem('caProfile',d.profile);if(d.tactics)localStorage.setItem('caTacticProgress',JSON.stringify(d.tactics));if(d.openings)localStorage.setItem('caOpeningProgress',JSON.stringify(d.openings));if(d.archive)localStorage.setItem('caGameArchive',JSON.stringify(d.archive));if(d.vision)localStorage.setItem('caVisionStats',JSON.stringify(d.vision));renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics();alert('Прогресс импортирован.')}catch(err){alert('Файл не распознан.')}};r.readAsText(f)}
 function botMode(){return $('mode').value==='bot'}
 
 Object.assign(window, {
   show, newGame, openLesson, completeLesson, nextPuzzle, hintPuzzle, resetTacticPuzzle, setPuzzleMode, setPuzzleTheme, startPuzzleRush, stopPuzzleRush,
   undo, resetGame, flipBoard, copyPGN, completePromotion, cancelPromotion, checkStockfish, analyzePGNwithEngine, loadEngineReviewPosition,
-  loadOpening, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, loadCustomFen, copyCurrentFEN, loadEndgame, startVisionTrainer, stopVisionTrainer, visionSquareClick, loadArchivedGame, copyArchivePGN, renderArchive, renderAchievements, renderAnalytics, saveProfile, exportData, importData
+  loadOpening, startOpeningQuiz, nextOpeningQuiz, answerOpeningQuiz, closeOpeningQuiz, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, loadCustomFen, copyCurrentFEN, loadEndgame, startVisionTrainer, stopVisionTrainer, visionSquareClick, loadArchivedGame, copyArchivePGN, renderArchive, renderAchievements, renderAnalytics, saveProfile, exportData, importData
 });
 async function loadChessLibrary() {
   try {
@@ -1133,6 +1263,7 @@ async function loadChessLibrary() {
     }
     Chess = loaded.Chess;
     puzzles = buildPuzzleBank();
+    openings = buildOpeningLibrary();
     init();
   } catch (error) {
     console.error('Chess Academy: chess.js failed to load', error);
