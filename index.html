@@ -340,9 +340,9 @@ let puzzleMode="adaptive",puzzleThemeFilter="all",rushTimerHandle=null,rushSecon
 function getStats(){return JSON.parse(localStorage.getItem('caStats')||'{"lessons":[],"puzzles":0,"games":0}')}
 function setStats(s){localStorage.setItem('caStats',JSON.stringify(s));renderStats()}
 function renderStats(){let s=getStats();$('lessonCount').textContent=s.lessons.length;$('puzzleCount').textContent=s.puzzles;$('gameCount').textContent=s.games;$('lessonBar').style.width=Math.min(100,s.lessons.length/lessons.length*100)+'%';$('puzzleBar').style.width=Math.min(100,s.puzzles/30*100)+'%';$('pLessons').textContent=s.lessons.length;$('pPuzzles').textContent=s.puzzles;$('pGames').textContent=s.games}
-function show(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));if(id==='play')renderBoard();if(id==='progress'){renderArchive();renderAchievements();renderAnalytics()}}
+function show(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));if(id==='play'){renderBoard();startClockTimer()}if(id==='progress'){renderArchive();renderAchievements();renderAnalytics()}}
 $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-view]');if(b)show(b.dataset.view)});
-function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();gameSaved=false;history=[];configureGameSession(true);renderBoard();renderLessons();renderOpenings();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics()}
+function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderOpenings();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics()}
 
 function snapshotVariant(){variantHistory.push({winner:variantWinner,reason:variantEndReason,checks:{...threeCheckCount}});}
 function snapshotClock(){clockHistory.push({ms:{...clockMs},active:clockActiveColor,enabled:clockEnabled,increment:clockIncrementMs});}
@@ -568,7 +568,7 @@ async function botMove(){
     history.push(activeGame.fen());applyVariantAfterMove("b");switchClockAfterMove("b");
     $("engineStatus").textContent="Stockfish 19 · "+result.info.replace(/^info\s+/,"");
   }catch(error){
-    if(game===activeGame){
+    if(game===activeGame&&!variantWinner&&!gameSaved){
       const fallback=randomLegalBotMove(activeGame);
       if(fallback&&!variantWinner&&!gameSaved){history.push(activeGame.fen());applyVariantAfterMove("b");switchClockAfterMove("b");$("engineStatus").textContent="Stockfish недоступен; временно сделан случайный легальный ход.";}
       else $("engineStatus").textContent="Не удалось сделать ход.";
@@ -594,14 +594,14 @@ function finishGame(){
     game.header("White","Player 1");
     game.header("Black",$("mode").value==="bot"?"Stockfish":"Player 2");
     game.header("Variant",activeVariant==="threecheck"?"Three-check":activeVariant==="koth"?"King of the Hill":"Standard");
-    if(clockEnabled)game.header("TimeControl",currentTimeControl.replace("+",":"));
+    if(clockEnabled)game.header("TimeControl",currentTimeControl);
     const pgn=game.pgn({maxWidth:80,newline:"\n"});
     archive.unshift({id:Date.now(),date:now.toLocaleString("ru-RU"),result,variant:activeVariant,timeControl:currentTimeControl,moves:game.history().length,pgn});
     localStorage.setItem("caGameArchive",JSON.stringify(archive.slice(0,50)));
   }catch(error){console.warn("Could not save game archive entry",error);}
   renderArchive();renderAchievements();renderAnalytics();
 }
-function resetGame(){if(typeof Chess==='undefined')return;pendingPromotion=null;gameSaved=false;$('promotionModal').classList.remove('open');game=new Chess();selected=null;history=[];configureGameSession(true);renderBoard()}
+function resetGame(){if(typeof Chess==='undefined')return;pendingPromotion=null;gameSaved=false;botThinking=false;$('promotionModal').classList.remove('open');game=new Chess();selected=null;history=[];configureGameSession(true);renderBoard()}
 function newGame(){resetGame();show('play')}
 function undo(){
   if(!game||!game.history().length)return;
@@ -694,7 +694,7 @@ function buildOpeningLibrary(){
 }
 function loadOpening(line){
   show("play");resetGame();
-  try{game.loadPgn(line);history=[];renderBoard();}
+  try{game.loadPgn(line);history=[];configureGameSession(true);renderBoard();}
   catch(error){alert("Не удалось загрузить дебютную линию: "+(error.message||error));}
 }
 function startOpeningQuiz(){
