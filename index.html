@@ -56,6 +56,12 @@
 .lesson-choice.wrong{border-color:#bd6d61;background:#3a2824}
 .lesson-challenge{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
 .lesson-level{font:11px Arial;letter-spacing:1px;color:var(--gold)}
+.cabinet-summary{margin-bottom:14px}
+.personal-note-card{display:grid;gap:8px}
+.personal-note-card textarea{min-height:90px}
+#lessonNote{min-height:120px}
+#lessonNoteStatus{font-size:12px}
+
 .clock-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .clock-box{background:#191714;border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
 .clock-box small{font:11px Arial;letter-spacing:1px;color:var(--muted)}
@@ -92,7 +98,7 @@
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="logo">♞</div><div><h1>CHESS ACADEMY</h1><div class="sub">PERSONAL CHESS TRAINING</div></div></div><span class="pill">РУССКАЯ ВЕРСИЯ · v1.3</span></header>
 <nav class="nav" id="nav">
-<button class="active" data-view="home">Главная</button><button data-view="play">Играть</button><button data-view="lessons">Уроки</button><button data-view="puzzles">Задачи</button><button data-view="openings">Дебюты</button><button data-view="practice">Практика</button><button data-view="analysis">Анализ PGN</button><button data-view="progress">Прогресс</button><button data-view="account">Аккаунт</button>
+<button class="active" data-view="home">Главная</button><button data-view="play">Играть</button><button data-view="lessons">Уроки</button><button data-view="puzzles">Задачи</button><button data-view="openings">Дебюты</button><button data-view="practice">Практика</button><button data-view="analysis">Анализ PGN</button><button data-view="progress">Прогресс</button><button data-view="account">Личный кабинет</button>
 </nav>
 <section class="view active" id="home"><div class="hero"><div class="eyebrow">ТВОЙ ПУТЬ К ТУРНИРАМ</div><h2>Думай глубже. Играй сильнее.</h2><p class="muted">Персональная шахматная академия: тренировки, тактика, дебютный репертуар и разбор партий.</p><button class="primary" onclick="show('play')">Начать тренировку →</button></div><div class="cards">
 <div class="card"><div class="eyebrow">ОБУЧЕНИЕ</div><div class="num" id="lessonCount">0</div><h3>Уроков пройдено</h3><div class="bar"><span id="lessonBar"></span></div></div>
@@ -285,7 +291,36 @@
   <input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)">
 </div>
 </section>
-<section class="view" id="account"><h2 class="section-title">Аккаунт и синхронизация</h2><div class="card"><span class="pill">ПОДГОТОВКА К ПУБЛИЧНОМУ ЗАПУСКУ</span><h3>Личный профиль</h3><p class="muted">Сейчас регистрация не подключена. Сайт работает как локальный прототип. Для настоящего аккаунта, входа по паролю и синхронизации между телефоном и компьютером потребуется backend, база данных и безопасная авторизация.</p><label>Имя профиля (локальная подпись)</label><input id="profileName" class="field" placeholder="Например, Chess Student"><button onclick="saveProfile()">Сохранить подпись</button><p id="profileMsg" class="muted"></p></div><div class="card" style="margin-top:12px"><h3>План публикации</h3><ol><li>Завершить шахматную логику и интерфейс.</li><li>Подключить Stockfish WebAssembly.</li><li>Добавить серверную авторизацию и базу данных.</li><li>Развернуть сайт на HTTPS-хостинге и настроить PWA.</li></ol></div></section>
+<section class="view" id="account">
+<h2 class="section-title">Личный кабинет</h2>
+<div class="cards cabinet-summary">
+  <div class="card"><div class="num" id="cabinetLessonsCount">0</div>Уроков пройдено</div>
+  <div class="card"><div class="num" id="cabinetNotesCount">0</div>Сохранённых заметок</div>
+  <div class="card"><div class="num" id="cabinetGamesCount">0</div>Партий в архиве</div>
+</div>
+<div class="card" style="margin-top:14px">
+  <span class="pill">МОЙ ПРОФИЛЬ</span>
+  <h3>Личные данные</h3>
+  <label for="profileName">Имя профиля</label>
+  <input id="profileName" class="field" placeholder="Например, Chess Student">
+  <button class="primary" onclick="saveProfile()">Сохранить профиль</button>
+  <p id="profileMsg" class="muted" aria-live="polite"></p>
+  <p class="muted">Профиль, заметки и прогресс пока сохраняются в браузере на этом устройстве. Для входа с другого устройства и облачной синхронизации понадобится серверная авторизация.</p>
+</div>
+<div class="card" style="margin-top:14px">
+  <h3>Мои заметки по урокам</h3>
+  <p class="muted">Здесь собраны заметки, которые ты сохраняешь в уроках. Их можно исправлять или удалять.</p>
+  <div id="personalNotesList" class="lesson-list"></div>
+</div>
+<div class="card" style="margin-top:14px">
+  <h3>Мой прогресс</h3>
+  <p id="cabinetProgressText" class="muted">Твой учебный прогресс будет отображаться здесь.</p>
+  <div class="controls">
+    <button onclick="show('progress')">Открыть подробную статистику</button>
+    <button onclick="show('lessons')">Продолжить обучение</button>
+  </div>
+</div>
+</section>
 <footer class="foot">CHESS ACADEMY · Учебный прототип. Не является официальным рейтингом FIDE. Для полной работы шахматного движка и библиотеки правил требуется интернет-подключение.</footer>
 </main>
 <div class="modal-backdrop" id="promotionModal" role="dialog" aria-modal="true" aria-labelledby="promotionTitle">
