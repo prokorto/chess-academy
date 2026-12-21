@@ -56,7 +56,7 @@
 <div class="card"><div class="eyebrow">ПРАКТИКА</div><div class="num" id="gameCount">0</div><h3>Тренировочных партий</h3></div>
 <div class="card"><div class="eyebrow">ЦЕЛЬ</div><div class="num">♔</div><h3>Турнирная подготовка</h3><p class="muted">Системная работа над качеством решений.</p></div></div>
 <h2 class="section-title">Продолжить обучение</h2><div class="cards"><div class="card"><span class="pill">УРОК</span><h3>Активность фигур</h3><p class="muted">Как улучшать положение фигур и создавать угрозы.</p><button onclick="openLesson(1)">Открыть урок</button></div><div class="card"><span class="pill">ТАКТИКА</span><h3>Вилка конём</h3><p class="muted">Найди ход, который создаёт две угрозы одновременно.</p><button onclick="show('puzzles')">Решать задачи</button></div><div class="card"><span class="pill">ПРАКТИКА</span><h3>Партия против компьютера</h3><p class="muted">Играй белыми против простого встроенного бота.</p><button onclick="newGame()">Начать партию</button></div></div></section>
-<section class="view" id="play"><h2 class="section-title">Игровая доска</h2><div class="layout"><div><div class="board" id="board" aria-label="Шахматная доска"></div><div class="controls"><button onclick="undo()">↶ Назад</button><button onclick="resetGame()">↻ Новая партия</button><button onclick="flipBoard()">⇅ Перевернуть</button><button onclick="copyPGN()">Копировать PGN</button></div></div><div class="side"><div class="status" id="gameStatus">Ход белых</div><div class="card"><h3>Режим игры</h3><select class="field" id="mode"><option value="two">Игра вдвоём на одном устройстве</option><option value="bot">Против компьютера (базовый бот)</option></select><p class="muted">Бот выбирает легальный ход из доступных. Это тренировочный соперник, не Stockfish и не полноценный шахматный ИИ.</p><button class="primary" onclick="newGame()">Новая партия</button></div><div class="card"><h3>Ходы</h3><div class="moves" id="moves">Партия ещё не началась.</div></div><div class="notice">Правила ходов проверяются библиотекой chess.js при подключении к интернету. Включены рокировка, взятие на проходе, превращение пешки, шах, мат и пат.</div></div></div></section>
+<section class="view" id="play"><h2 class="section-title">Игровая доска</h2><div class="layout"><div><div class="board" id="board" aria-label="Шахматная доска"></div><div class="controls"><button onclick="undo()">↶ Назад</button><button onclick="resetGame()">↻ Новая партия</button><button onclick="flipBoard()">⇅ Перевернуть</button><button onclick="copyPGN()">Копировать PGN</button></div></div><div class="side"><div class="status" id="gameStatus">Ход белых</div><div class="card"><h3>Режим игры</h3><select class="field" id="mode"><option value="two">Игра вдвоём на одном устройстве</option><option value="bot">Против компьютера · Stockfish</option></select><label for="botSkill">Сила компьютера</label><select class="field" id="botSkill"><option value="1">Новичок</option><option value="5">Любитель</option><option value="10" selected>Клубный уровень</option><option value="15">Сильный</option><option value="20">Максимальная сила</option></select><p id="engineStatus" class="muted">Stockfish загружается при первом запуске игры против компьютера.</p><div class="controls"><button class="primary" onclick="newGame()">Новая партия</button><button onclick="checkStockfish()">Проверить Stockfish</button></div></div><div class="card"><h3>Ходы</h3><div class="moves" id="moves">Партия ещё не началась.</div></div><div class="notice">Правила ходов проверяются библиотекой chess.js при подключении к интернету. Включены рокировка, взятие на проходе, превращение пешки, шах, мат и пат.</div></div></div></section>
 <section class="view" id="lessons">
 <h2 class="section-title">Академия · учебный путь</h2>
 <p class="muted">Четыре уровня обучения: от основ до турнирной подготовки. В каждом уроке есть объяснение и контрольный вопрос.</p>
@@ -136,7 +136,7 @@
 </div>
 </section>
 <section class="view" id="openings"><h2 class="section-title">Дебютная библиотека</h2><div class="cards" id="openingCards"></div></section>
-<section class="view" id="analysis"><h2 class="section-title">Анализ партии (PGN)</h2><div class="card"><p class="muted">Вставь PGN своей партии. Академия проверит легальность и завершение партии, посчитает полуходы и покажет итог. Компьютерная оценка качества ходов через Stockfish пока не подключена.</p><textarea id="pgnInput" placeholder='[Event "Casual game"]&#10;1. e4 e5 2. Nf3 Nc6 3. Bc4'></textarea><div class="controls"><button class="primary" onclick="analyzePGN()">Проверить PGN</button><button onclick="document.getElementById('pgnInput').value='';document.getElementById('analysisResult').textContent='Ожидаю PGN.';document.getElementById('analysisActions').style.display='none'">Очистить</button></div><div id="analysisResult" class="status" style="margin-top:12px">Ожидаю PGN.</div><div id="analysisActions" class="controls" style="display:none"><button class="primary" onclick="loadAnalyzedPGNToBoard()">Открыть партию на доске</button><button id="fixResultButton" onclick="fixPGNResult()">Исправить результат в PGN</button></div></div></section>
+<section class="view" id="analysis"><h2 class="section-title">Анализ партии (PGN)</h2><div class="card"><p class="muted">Вставь PGN своей партии. Академия проверит запись и может пройти каждый ход через Stockfish: сравнить ход с лучшим вариантом и выделить неточности, ошибки и зевки.</p><textarea id="pgnInput" placeholder='[Event "Casual game"]&#10;1. e4 e5 2. Nf3 Nc6 3. Bc4'></textarea><div class="controls"><button class="primary" onclick="analyzePGN()">Проверить PGN</button><button onclick="document.getElementById('pgnInput').value='';document.getElementById('analysisResult').textContent='Ожидаю PGN.';document.getElementById('analysisActions').style.display='none';document.getElementById('engineAnalysisResult').textContent='';">Очистить</button></div><div id="analysisResult" class="status" style="margin-top:12px">Ожидаю PGN.</div><div id="analysisActions" class="controls" style="display:none"><button class="primary" onclick="loadAnalyzedPGNToBoard()">Открыть партию на доске</button><button id="fixResultButton" onclick="fixPGNResult()">Исправить результат в PGN</button></div></div><div class="card" style="margin-top:14px"><h3>Компьютерный разбор</h3><p class="muted">Stockfish анализирует каждую позицию последовательно. Чем длиннее партия, тем больше времени займёт разбор. Движок загружается отдельно при первом запуске.</p><div class="controls"><button class="primary" id="engineAnalysisButton" onclick="analyzePGNwithEngine()">Анализировать через Stockfish</button></div><div id="engineAnalysisResult" class="status" style="margin-top:12px">Готов к анализу.</div></div></section>
 <section class="view" id="progress"><h2 class="section-title">Мой прогресс</h2><div class="cards"><div class="card"><div class="num" id="pLessons">0</div>Уроков пройдено</div><div class="card"><div class="num" id="pPuzzles">0</div>Задач решено</div><div class="card"><div class="num" id="pGames">0</div>Партий начато</div></div><div class="card" style="margin-top:14px"><h3>Данные обучения</h3><p class="muted">На этом этапе прогресс хранится в браузере на текущем устройстве. Для синхронизации нужен сервер и учётная запись.</p><button onclick="exportData()">Экспортировать прогресс</button><button onclick="document.getElementById('importFile').click()">Импортировать прогресс</button><input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)"></div></section>
 <section class="view" id="account"><h2 class="section-title">Аккаунт и синхронизация</h2><div class="card"><span class="pill">ПОДГОТОВКА К ПУБЛИЧНОМУ ЗАПУСКУ</span><h3>Личный профиль</h3><p class="muted">Сейчас регистрация не подключена. Сайт работает как локальный прототип. Для настоящего аккаунта, входа по паролю и синхронизации между телефоном и компьютером потребуется backend, база данных и безопасная авторизация.</p><label>Имя профиля (локальная подпись)</label><input id="profileName" class="field" placeholder="Например, Chess Student"><button onclick="saveProfile()">Сохранить подпись</button><p id="profileMsg" class="muted"></p></div><div class="card" style="margin-top:12px"><h3>План публикации</h3><ol><li>Завершить шахматную логику и интерфейс.</li><li>Подключить Stockfish WebAssembly.</li><li>Добавить серверную авторизацию и базу данных.</li><li>Развернуть сайт на HTTPS-хостинге и настроить PWA.</li></ol></div></section>
 <footer class="foot">CHESS ACADEMY · Учебный прототип. Не является официальным рейтингом FIDE. Для полной работы шахматного движка и библиотеки правил требуется интернет-подключение.</footer>
@@ -156,6 +156,7 @@ const $=id=>document.getElementById(id);
 let Chess = null;
 let game=null,selected=null,flipped=false,history=[],botThinking=false,pendingPromotion=null;
 let lastAnalyzedPGN="", correctedPGN="";
+let stockfishWorker=null,stockfishLoading=null,stockfishBlobUrl=null,engineWaiters=[],engineLineListeners=[],lastEngineReviewPositions=[];
 const glyph={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
 const lessons=[
   {title:"Развитие фигур",level:"Начальный",course:"Фундамент дебюта",text:"В начале партии выводи лёгкие фигуры на активные поля. Старайся не ходить одной фигурой несколько раз без необходимости. Ранний вывод ферзя часто позволяет сопернику развивать фигуры с темпом.",question:"Какие фигуры обычно стоит развивать раньше всего?",answers:["Коней и слонов","Ферзя и ладьи","Только пешки на фланге"],correct:0,explain:"Кони и слоны быстро включаются в игру. После их развития обычно проще обеспечить безопасность короля и соединить ладьи."},
@@ -208,8 +209,132 @@ function renderBoard(){if(!game)return;let board=$('board');board.innerHTML='';l
 function squareClick(sq){if(!game||game.isGameOver()||botThinking||pendingPromotion)return;let p=game.get(sq);if(selected){let moving=game.get(selected);if(moving&&moving.type==='p'&&(sq[1]==='8'||sq[1]==='1')&&game.moves({square:selected,verbose:true}).some(m=>m.to===sq)){pendingPromotion={from:selected,to:sq};let side=game.turn();let types=['q','r','b','n'];$('promotionModal').querySelectorAll('.promotion-options button').forEach((btn,i)=>{btn.textContent=glyph[side][types[i]];btn.style.color=side==='w'?'#fffaf0':'#191714'});$('promotionModal').classList.add('open');$('promotionModal').querySelector('.promotion-options button').focus();return}let move;try{move=game.move({from:selected,to:sq})}catch(e){}if(move){afterPlayerMove();return}if(p&&p.color===game.turn()){selected=sq}else selected=null}else if(p&&p.color===game.turn())selected=sq;renderBoard()}
 function completePromotion(piece){if(!pendingPromotion||!game)return;let move;try{move=game.move({from:pendingPromotion.from,to:pendingPromotion.to,promotion:piece})}catch(e){}pendingPromotion=null;$('promotionModal').classList.remove('open');if(move){afterPlayerMove()}else{selected=null;renderBoard()}}
 function cancelPromotion(){pendingPromotion=null;$('promotionModal').classList.remove('open');selected=null;renderBoard()}
-function afterPlayerMove(){history.push(game.fen());selected=null;renderBoard();if(game.isGameOver()){finishGame();return}if($('mode').value==='bot'&&game.turn()==='b')setTimeout(botMove,300)}
-function botMove(){if(!game||game.isGameOver())return;botThinking=true;let ms=game.moves({verbose:true});if(ms.length){let m=ms[Math.floor(Math.random()*ms.length)];game.move({from:m.from,to:m.to,promotion:'q'});history.push(game.fen())}botThinking=false;renderBoard();if(game.isGameOver())finishGame()}
+function afterPlayerMove(){history.push(game.fen());selected=null;renderBoard();if(game.isGameOver()){finishGame();return}if($('mode').value==='bot'&&game.turn()==='b')setTimeout(()=>botMove(),250)}
+function dispatchEngineLine(line){
+  engineLineListeners.forEach(listener=>{try{listener(line)}catch(error){console.warn(error)}});
+  for(let i=engineWaiters.length-1;i>=0;i--){
+    const waiter=engineWaiters[i];
+    if(waiter.match(line)){
+      engineWaiters.splice(i,1);clearTimeout(waiter.timer);waiter.resolve(line);
+    }
+  }
+}
+function waitForEngineLine(match,timeout=20000){
+  return new Promise((resolve,reject)=>{
+    const waiter={match,resolve,reject,timer:setTimeout(()=>{
+      engineWaiters=engineWaiters.filter(x=>x!==waiter);reject(new Error("Stockfish не ответил вовремя."));
+    },timeout)};
+    engineWaiters.push(waiter);
+  });
+}
+function rejectEngineWaiters(error){
+  const pending=engineWaiters.slice();engineWaiters=[];
+  pending.forEach(waiter=>{clearTimeout(waiter.timer);waiter.reject(error);});
+}
+async function loadStockfishEngine(){
+  if(stockfishWorker)return true;
+  if(stockfishLoading)return stockfishLoading;
+  stockfishLoading=(async()=>{
+    const sources=[
+      {js:"https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/stockfish-19-lite-single.js",wasm:"https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm"},
+      {js:"https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.js",wasm:"https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm"}
+    ];
+    let lastError=null;
+    for(const source of sources){
+      let worker=null,blobUrl=null;
+      try{
+        const response=await fetch(source.js,{mode:"cors",cache:"force-cache"});
+        if(!response.ok)throw new Error("CDN ответил HTTP "+response.status);
+        const sourceCode=await response.text();
+        blobUrl=URL.createObjectURL(new Blob([sourceCode],{type:"text/javascript"}));
+        worker=new Worker(blobUrl+"#"+encodeURIComponent(source.wasm)+",worker");
+        worker.onmessage=event=>dispatchEngineLine(String(event.data||""));
+        worker.onerror=event=>rejectEngineWaiters(new Error(event.message||"Ошибка Stockfish Worker."));
+        const uci=waitForEngineLine(line=>line.includes("uciok"),30000);
+        worker.postMessage("uci");
+        await uci;
+        const ready=waitForEngineLine(line=>line.includes("readyok"),20000);
+        worker.postMessage("isready");
+        await ready;
+        stockfishWorker=worker;stockfishBlobUrl=blobUrl;
+        $("engineStatus").textContent="Stockfish 19 готов. Движок работает локально в браузере.";
+        return true;
+      }catch(error){
+        lastError=error;
+        if(worker)worker.terminate();
+        if(blobUrl)URL.revokeObjectURL(blobUrl);
+      }
+    }
+    throw lastError||new Error("Не удалось загрузить Stockfish.");
+  })();
+  try{return await stockfishLoading;}finally{stockfishLoading=null;}
+}
+function parseEngineScore(infoLine){
+  if(!infoLine)return null;
+  const mate=infoLine.match(/score mate (-?\d+)/);
+  if(mate)return Number(mate[1])===0?0:Math.sign(Number(mate[1]))*(100000-Math.abs(Number(mate[1]))*1000);
+  const cp=infoLine.match(/score cp (-?\d+)/);
+  return cp?Number(cp[1]):null;
+}
+async function searchStockfish(fen,movetime=450,skill=null){
+  await loadStockfishEngine();
+  const ready=waitForEngineLine(line=>line.includes("readyok"),15000);
+  stockfishWorker.postMessage("isready");await ready;
+  if(skill!==null)stockfishWorker.postMessage("setoption name Skill Level value "+Math.max(0,Math.min(20,Number(skill)||10)));
+  const lines=[],listener=line=>{if(line.startsWith("info "))lines.push(line);};
+  engineLineListeners.push(listener);
+  try{
+    stockfishWorker.postMessage("position fen "+fen);
+    const bestPromise=waitForEngineLine(line=>line.startsWith("bestmove "),Math.max(15000,movetime+10000));
+    stockfishWorker.postMessage("go movetime "+movetime);
+    const bestLine=await bestPromise;
+    const infoLine=lines.filter(line=>/score (?:cp|mate) -?\d+/.test(line)).pop()||"";
+    const bestMove=(bestLine.match(/^bestmove\s+(\S+)/)||[])[1]||"";
+    return {bestMove,score:parseEngineScore(infoLine),info:infoLine,bestLine,lines};
+  }finally{
+    engineLineListeners=engineLineListeners.filter(x=>x!==listener);
+  }
+}
+async function checkStockfish(){
+  $("engineStatus").textContent="Загружаю Stockfish 19...";
+  try{
+    const result=await searchStockfish(new Chess().fen(),350,5);
+    $("engineStatus").textContent="Stockfish работает. Лучший ход из начальной позиции: "+result.bestMove+".";
+  }catch(error){
+    $("engineStatus").textContent="Не удалось загрузить Stockfish: "+(error.message||error)+". Проверь CDN или подключение.";
+  }
+}
+function randomLegalBotMove(targetGame){
+  const moves=targetGame.moves({verbose:true});
+  if(!moves.length)return null;
+  const choice=moves[Math.floor(Math.random()*moves.length)];
+  return targetGame.move({from:choice.from,to:choice.to,promotion:choice.promotion||"q"});
+}
+async function botMove(){
+  if(!game||game.isGameOver()||botThinking)return;
+  const activeGame=game,fen=activeGame.fen();botThinking=true;
+  $("engineStatus").textContent="Stockfish думает...";
+  try{
+    const skill=Number($("botSkill")?.value||10);
+    const result=await searchStockfish(fen,650,skill);
+    if(game!==activeGame)return;
+    const uci=result.bestMove;
+    if(!uci||uci==="(none)")throw new Error("Движок не вернул ход.");
+    const move=activeGame.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
+    if(!move)throw new Error("Движок предложил нелегальный ход.");
+    history.push(activeGame.fen());
+    $("engineStatus").textContent="Stockfish 19 · "+result.info.replace(/^info\s+/,"");
+  }catch(error){
+    if(game===activeGame){
+      const fallback=randomLegalBotMove(activeGame);
+      if(fallback){history.push(activeGame.fen());$("engineStatus").textContent="Stockfish недоступен; временно сделан случайный легальный ход.";}
+      else $("engineStatus").textContent="Не удалось сделать ход.";
+    }
+  }finally{
+    if(game===activeGame)botThinking=false;
+  }
+  if(game===activeGame){renderBoard();if(activeGame.isGameOver())finishGame();}
+}
 function finishGame(){let s=getStats();s.games++;setStats(s)}
 function resetGame(){if(typeof Chess==='undefined')return;pendingPromotion=null;$('promotionModal').classList.remove('open');game=new Chess();selected=null;history=[];renderBoard()}
 function newGame(){resetGame();show('play')}
@@ -636,6 +761,95 @@ function analyzePGN(){
     actions.style.display='none';
   }
 }
+function engineScoreForWhite(score,turn){if(score===null||score===undefined)return null;return turn==="w"?score:-score;}
+function formatEngineScore(score){
+  if(score===null||score===undefined)return "нет оценки";
+  if(Math.abs(score)>=99000){const moves=Math.round((100000-Math.abs(score))/1000);return (score>0?"Мат белым за ":"Мат чёрным за ")+Math.max(1,moves);}
+  return (score>0?"+":"")+(score/100).toFixed(2);
+}
+function classifyEngineLoss(loss,bestMatch){
+  if(bestMatch)return "Лучший";
+  if(loss===null)return "Оценка недоступна";
+  if(loss<=25)return "Хороший";
+  if(loss<=80)return "Неточность";
+  if(loss<=180)return "Ошибка";
+  return "Зевок";
+}
+async function analyzePGNwithEngine(){
+  const raw=$("pgnInput").value.trim(),button=$("engineAnalysisButton"),box=$("engineAnalysisResult");
+  if(!raw){box.textContent="Сначала вставь и проверь PGN партии.";return;}
+  if(button.disabled)return;
+  button.disabled=true;lastEngineReviewPositions=[];
+  try{
+    const source=new Chess();source.loadPgn(raw);
+    const moves=source.history({verbose:true});
+    if(!moves.length){box.textContent="В этой PGN нет ходов для анализа.";return;}
+    const review=new Chess();const evaluations=[];
+    box.textContent="Загружаю Stockfish 19...";
+    await loadStockfishEngine();
+    const skill=12,moveTime=180;
+    for(let i=0;i<moves.length;i++){
+      const beforeFen=review.fen(),turn=review.turn();
+      box.textContent="Stockfish анализирует ход "+(i+1)+" из "+moves.length+"…";
+      const result=await searchStockfish(beforeFen,moveTime,skill);
+      const played=moves[i],uci=played.from+played.to+(played.promotion||"");
+      const applied=review.move({from:played.from,to:played.to,promotion:played.promotion});
+      if(!applied)throw new Error("Не удалось воспроизвести ход "+(i+1)+".");
+      evaluations.push({
+        beforeFen,turn,moveNo:played.color==="w"?Math.ceil((i+1)/2):Math.floor((i+1)/2),
+        color:played.color,san:played.san,uci,bestMove:result.bestMove,
+        beforeWhite:engineScoreForWhite(result.score,turn),info:result.info
+      });
+    }
+    box.textContent="Оцениваю последнюю позицию…";
+    const finalResult=await searchStockfish(review.fen(),moveTime,skill);
+    const afterScores=evaluations.slice(1).map(item=>item.beforeWhite);
+    afterScores.push(engineScoreForWhite(finalResult.score,review.turn()));
+    const rows=evaluations.map((item,i)=>{
+      const afterWhite=afterScores[i];
+      let loss=null;
+      if(item.beforeWhite!==null&&afterWhite!==null){
+        loss=item.color==="w"?item.beforeWhite-afterWhite:afterWhite-item.beforeWhite;
+        loss=Math.max(0,loss);
+      }
+      const bestMatch=item.bestMove===item.uci;
+      return {...item,afterWhite,loss,classification:classifyEngineLoss(loss,bestMatch)};
+    });
+    lastEngineReviewPositions=rows;
+    const counts={};
+    rows.forEach(row=>counts[row.classification]=(counts[row.classification]||0)+1);
+    const errors=(counts["Ошибка"]||0)+(counts["Зевок"]||0);
+    const inaccuracies=counts["Неточность"]||0;
+    const top=rows.filter(row=>["Ошибка","Зевок","Неточность"].includes(row.classification)).sort((a,b)=>(b.loss||0)-(a.loss||0)).slice(0,12);
+    const wrap=document.createElement("div");
+    const summary=document.createElement("p");
+    summary.textContent="Разобрано "+rows.length+" полуходов. Лучшие: "+(counts["Лучший"]||0)+", ошибки и зевки: "+errors+", неточности: "+inaccuracies+". Оценка по ограниченному времени поиска — ориентировочная.";
+    wrap.append(summary);
+    const list=document.createElement("ol");
+    top.forEach(row=>{
+      const li=document.createElement("li");
+      li.textContent=(row.color==="w"?row.moveNo+". ":"… ")+row.san+" — "+row.classification+" (потеря около "+(row.loss===null?"—":(row.loss/100).toFixed(2)+" пешки")+") · лучший ход: "+row.bestMove;
+      const btn=document.createElement("button");btn.textContent="Открыть позицию";btn.style.marginLeft="8px";
+      btn.onclick=()=>loadEngineReviewPosition(row.beforeFen);
+      li.append(btn);list.append(li);
+    });
+    wrap.append(list);
+    const note=document.createElement("p");note.className="muted";note.textContent="Это машинная оценка на небольшой глубине и ограниченном времени, а не официальная точность Chess.com или FIDE.";
+    wrap.append(note);
+    box.replaceChildren(wrap);
+  }catch(error){
+    box.textContent="Не удалось провести компьютерный анализ: "+(error.message||error);
+  }finally{
+    button.disabled=false;
+  }
+}
+function loadEngineReviewPosition(fen){
+  try{
+    game=new Chess(fen);selected=null;pendingPromotion=null;history=[];botThinking=false;show("play");renderBoard();
+    $("engineStatus").textContent="Открыта позиция из компьютерного разбора.";
+  }catch(error){alert("Не удалось открыть позицию: "+(error.message||error));}
+}
+
 function fixPGNResult(){
   if(!correctedPGN)return;
   $('pgnInput').value=correctedPGN;
@@ -664,7 +878,7 @@ function botMode(){return $('mode').value==='bot'}
 
 Object.assign(window, {
   show, newGame, openLesson, completeLesson, nextPuzzle, hintPuzzle, resetTacticPuzzle, setPuzzleMode, setPuzzleTheme, startPuzzleRush, stopPuzzleRush,
-  undo, resetGame, flipBoard, copyPGN, completePromotion, cancelPromotion,
+  undo, resetGame, flipBoard, copyPGN, completePromotion, cancelPromotion, checkStockfish, analyzePGNwithEngine, loadEngineReviewPosition,
   loadOpening, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, saveProfile, exportData, importData
 });
 async function loadChessLibrary() {
