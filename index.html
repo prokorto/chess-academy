@@ -24,7 +24,7 @@
 <section class="view" id="lessons"><h2 class="section-title">Учебная программа</h2><p class="muted">Курс рассчитан на игрока, который уже знает правила и хочет готовиться к турнирам.</p><div class="lesson-list" id="lessonList"></div><div class="card" id="lessonPanel" style="margin-top:14px"><h3>Выбери урок</h3><p class="muted">В каждом занятии будут теория, демонстрационная позиция и практическая проверка.</p></div></section>
 <section class="view" id="puzzles"><h2 class="section-title">Тактическая тренировка</h2><div class="layout"><div class="card"><span class="pill">ЗАДАЧА 1 / 3</span><h3 id="puzzleTitle">Найди лучший ход</h3><p id="puzzleText" class="muted">В учебной задаче выбери правильный тактический мотив. В этой версии пока используется вопрос с проверкой ответа, а не позиционная задача на доске.</p><div id="puzzleOptions" class="lesson-list"></div><p id="puzzleFeedback" class="status">Выбери ответ.</p><button onclick="nextPuzzle()">Следующая задача →</button></div><div class="card"><h3>Тактические мотивы</h3><p>Вилка · Связка · Двойной удар · Открытое нападение · Отвлечение · Завлечение · Матовая атака</p><p class="muted">Следующий этап — задачи с конкретными FEN-позициями и проверкой лучшего хода.</p></div></div></section>
 <section class="view" id="openings"><h2 class="section-title">Дебютная библиотека</h2><div class="cards" id="openingCards"></div></section>
-<section class="view" id="analysis"><h2 class="section-title">Анализ партии (PGN)</h2><div class="card"><p class="muted">Вставь PGN своей партии. Академия проверит, можно ли воспроизвести последовательность ходов. Полноценная оценка Stockfish и поиск ошибок будут подключены отдельным этапом.</p><textarea id="pgnInput" placeholder='[Event "Casual game"]&#10;1. e4 e5 2. Nf3 Nc6 3. Bc4'></textarea><div class="controls"><button class="primary" onclick="analyzePGN()">Проверить PGN</button><button onclick="document.getElementById('pgnInput').value=''">Очистить</button></div><div id="analysisResult" class="status" style="margin-top:12px">Ожидаю PGN.</div></div></section>
+<section class="view" id="analysis"><h2 class="section-title">Анализ партии (PGN)</h2><div class="card"><p class="muted">Вставь PGN своей партии. Академия проверит легальность и завершение партии, посчитает полуходы и покажет итог. Компьютерная оценка качества ходов через Stockfish пока не подключена.</p><textarea id="pgnInput" placeholder='[Event "Casual game"]&#10;1. e4 e5 2. Nf3 Nc6 3. Bc4'></textarea><div class="controls"><button class="primary" onclick="analyzePGN()">Проверить PGN</button><button onclick="document.getElementById('pgnInput').value='';document.getElementById('analysisResult').textContent='Ожидаю PGN.';document.getElementById('analysisActions').style.display='none'">Очистить</button></div><div id="analysisResult" class="status" style="margin-top:12px">Ожидаю PGN.</div><div id="analysisActions" class="controls" style="display:none"><button class="primary" onclick="loadAnalyzedPGNToBoard()">Открыть партию на доске</button><button id="fixResultButton" onclick="fixPGNResult()">Исправить результат в PGN</button></div></div></section>
 <section class="view" id="progress"><h2 class="section-title">Мой прогресс</h2><div class="cards"><div class="card"><div class="num" id="pLessons">0</div>Уроков пройдено</div><div class="card"><div class="num" id="pPuzzles">0</div>Задач решено</div><div class="card"><div class="num" id="pGames">0</div>Партий начато</div></div><div class="card" style="margin-top:14px"><h3>Данные обучения</h3><p class="muted">На этом этапе прогресс хранится в браузере на текущем устройстве. Для синхронизации нужен сервер и учётная запись.</p><button onclick="exportData()">Экспортировать прогресс</button><button onclick="document.getElementById('importFile').click()">Импортировать прогресс</button><input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)"></div></section>
 <section class="view" id="account"><h2 class="section-title">Аккаунт и синхронизация</h2><div class="card"><span class="pill">ПОДГОТОВКА К ПУБЛИЧНОМУ ЗАПУСКУ</span><h3>Личный профиль</h3><p class="muted">Сейчас регистрация не подключена. Сайт работает как локальный прототип. Для настоящего аккаунта, входа по паролю и синхронизации между телефоном и компьютером потребуется backend, база данных и безопасная авторизация.</p><label>Имя профиля (локальная подпись)</label><input id="profileName" class="field" placeholder="Например, Chess Student"><button onclick="saveProfile()">Сохранить подпись</button><p id="profileMsg" class="muted"></p></div><div class="card" style="margin-top:12px"><h3>План публикации</h3><ol><li>Завершить шахматную логику и интерфейс.</li><li>Подключить Stockfish WebAssembly.</li><li>Добавить серверную авторизацию и базу данных.</li><li>Развернуть сайт на HTTPS-хостинге и настроить PWA.</li></ol></div></section>
 <footer class="foot">CHESS ACADEMY · Учебный прототип. Не является официальным рейтингом FIDE. Для полной работы шахматного движка и библиотеки правил требуется интернет-подключение.</footer>
@@ -43,6 +43,7 @@
 const $=id=>document.getElementById(id);
 let Chess = null;
 let game=null,selected=null,flipped=false,history=[],botThinking=false,pendingPromotion=null;
+let lastAnalyzedPGN="", correctedPGN="";
 const glyph={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
 const lessons=[['Активность фигур','Развивай фигуры на активные поля, улучшай их координацию и избегай повторных ходов одной фигурой в дебюте.'],['Контроль центра','Центральные поля e4, d4, e5 и d5 дают фигурам больше возможностей. Контроль центра бывает пешечным и фигурным.'],['Безопасность короля','Своевременная рокировка, пешечное прикрытие и внимание к открытым линиям помогают снизить риск атаки.'],['Расчёт вариантов','Перед ходом ищи шахи, взятия и прямые угрозы обеих сторон. Сравнивай несколько кандидатных ходов.'],['Пешечные структуры','Изолированные, сдвоенные и отсталые пешки определяют долгосрочные планы.'],['Ладейные окончания','Активность ладьи, отсечённый король и проходная пешка часто важнее материального преимущества.']];
 const openings=[['Итальянская партия','1. e4 e5 2. Nf3 Nc6 3. Bc4','Открытая игра, развитие фигур и давление на f7.'],['Испанская партия','1. e4 e5 2. Nf3 Nc6 3. Bb5','Долгосрочное давление на центр и пешку e5.'],['Сицилианская защита','1. e4 c5','Асимметричная борьба и контригра чёрных.'],['Французская защита','1. e4 e6','Борьба за центр с характерной пешечной цепью.'],['Славянская защита','1. d4 d5 2. c4 c6','Надёжная структура и поддержка пешки d5.'],['Ферзевый гамбит','1. d4 d5 2. c4','Борьба за центр и развитие фигур.']];
@@ -74,7 +75,92 @@ function loadOpening(line){show('play');resetGame();try{game.loadPgn(line);rende
 function renderPuzzle(){let p=puzzles[puzzleIndex%puzzles.length];$('puzzleTitle').textContent='Задача '+(puzzleIndex+1);$('puzzleText').textContent=p.q;$('puzzleFeedback').textContent='Выбери ответ.';$('puzzleOptions').innerHTML=p.a.map((x,i)=>'<button onclick="answerPuzzle('+i+')">'+x+'</button>').join('')}
 function answerPuzzle(i){let p=puzzles[puzzleIndex%puzzles.length];let ok=i===p.c;$('puzzleFeedback').textContent=(ok?'Верно! ':'Пока неверно. ')+p.e;if(ok){let s=getStats();s.puzzles++;setStats(s)}}
 function nextPuzzle(){puzzleIndex++;renderPuzzle()}
-function analyzePGN(){if(typeof Chess==='undefined')return;let g=new Chess();try{g.loadPgn($('pgnInput').value);$('analysisResult').textContent='PGN корректен. Воспроизведено ходов: '+g.history().length+'. Итоговая позиция: '+g.fen()+'. Для оценки качества ходов нужен шахматный движок Stockfish; он пока не подключён.'}catch(e){$('analysisResult').textContent='Не удалось разобрать PGN. Проверь формат и легальность ходов.'}}
+function analyzePGN(){
+  if(typeof Chess==='undefined')return;
+  const raw=$('pgnInput').value.trim();
+  const resultBox=$('analysisResult');
+  const actions=$('analysisActions');
+  actions.style.display='none';
+  correctedPGN="";
+  lastAnalyzedPGN="";
+  if(!raw){resultBox.textContent='Сначала вставь PGN своей партии.';return;}
+  const g=new Chess();
+  try{
+    g.loadPgn(raw);
+    const moves=g.history({verbose:true});
+    const headers=g.header()||{};
+    const halfMoves=moves.length;
+    const whiteMoves=Math.ceil(halfMoves/2);
+    const blackMoves=Math.floor(halfMoves/2);
+    const last=moves.length?moves[moves.length-1]:null;
+    const moveNo=last?(last.color==='w'?Math.ceil(halfMoves/2):Math.floor(halfMoves/2)):0;
+    const lastMoveText=last?(last.color==='w'?moveNo+'. ':'... ')+last.san:'Нет ходов';
+    let actualResult='*';
+    let outcome='Партия не завершена: в позиции ещё есть легальные ходы.';
+    if(g.isCheckmate()){
+      actualResult=g.turn()==='b'?'1-0':'0-1';
+      outcome='Мат. Победили '+(g.turn()==='b'?'белые':'чёрные')+'.';
+    }else if(g.isStalemate()){
+      actualResult='1/2-1/2';
+      outcome='Пат. Ничья.';
+    }else if(g.isDraw()){
+      actualResult='1/2-1/2';
+      outcome='Ничья по правилу ничьей или из-за недостатка материала.';
+    }else if(g.isGameOver()){
+      actualResult='1/2-1/2';
+      outcome='Партия завершилась вничью.';
+    }
+    const headerResult=headers.Result||'*';
+    const mismatch=actualResult!=='*'&&headerResult!==actualResult;
+    const incompleteTag=actualResult==='*'&&headerResult!=='*';
+    if(mismatch){
+      const fixed=new Chess();
+      fixed.loadPgn(raw);
+      fixed.header('Result',actualResult);
+      correctedPGN=fixed.pgn();
+      actions.style.display='flex';
+      $('fixResultButton').style.display='inline-block';
+    }else{
+      correctedPGN=raw;
+      actions.style.display=halfMoves?'flex':'none';
+      $('fixResultButton').style.display='none';
+    }
+    lastAnalyzedPGN=raw;
+    const countText=halfMoves
+      ? halfMoves+' полуходов: '+whiteMoves+' ходов белых и '+blackMoves+' ходов чёрных.'
+      : 'В PGN пока нет ходов.';
+    const resultText=mismatch
+      ? 'В заголовке PGN указан Result "'+headerResult+'", но позиция показывает результат "'+actualResult+'". Это нужно исправить.'
+      : incompleteTag
+        ? 'Внимание: заголовок Result "'+headerResult+'" не совпадает с тем, что следует из последовательности ходов.'
+        : 'Тег результата PGN: '+headerResult+'.';
+    resultBox.innerHTML='<strong>PGN прочитан: '+halfMoves+' полуходов.</strong><p>'+countText+'</p><p><strong>Итог партии:</strong> '+outcome+'</p><p><strong>Последний ход:</strong> '+lastMoveText+'</p><p>'+resultText+'</p><details><summary>Показать техническую позицию (FEN)</summary><code>'+g.fen()+'</code></details>';
+  }catch(e){
+    resultBox.textContent='Не удалось разобрать PGN. Проверь запись ходов и попробуй снова. Подробность: '+(e&&e.message?e.message:'неизвестная ошибка');
+    actions.style.display='none';
+  }
+}
+function fixPGNResult(){
+  if(!correctedPGN)return;
+  $('pgnInput').value=correctedPGN;
+  analyzePGN();
+}
+function loadAnalyzedPGNToBoard(){
+  if(!lastAnalyzedPGN||typeof Chess==='undefined')return;
+  try{
+    const loaded=new Chess();
+    loaded.loadPgn(lastAnalyzedPGN);
+    game=loaded;
+    history=[];
+    selected=null;
+    pendingPromotion=null;
+    botThinking=false;
+    show('play');
+    renderBoard();
+  }catch(e){
+    alert('Не удалось загрузить разобранную партию на доску: '+(e&&e.message?e.message:'ошибка PGN'));
+  }
+}
 function saveProfile(){localStorage.setItem('caProfile',$('profileName').value);$('profileMsg').textContent='Подпись сохранена на этом устройстве.'}
 function exportData(){let data={stats:getStats(),profile:localStorage.getItem('caProfile')||''};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='chess-academy-progress.json';a.click();URL.revokeObjectURL(a.href)}
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.stats)localStorage.setItem('caStats',JSON.stringify(d.stats));if(d.profile)localStorage.setItem('caProfile',d.profile);renderStats();alert('Прогресс импортирован.')}catch(err){alert('Файл не распознан.')}};r.readAsText(f)}
@@ -83,7 +169,7 @@ function botMode(){return $('mode').value==='bot'}
 Object.assign(window, {
   show, newGame, openLesson, completeLesson, nextPuzzle, answerPuzzle,
   undo, resetGame, flipBoard, copyPGN, completePromotion, cancelPromotion,
-  loadOpening, analyzePGN, saveProfile, exportData, importData
+  loadOpening, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, saveProfile, exportData, importData
 });
 async function loadChessLibrary() {
   try {
