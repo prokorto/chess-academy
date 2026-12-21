@@ -34,6 +34,12 @@
 .lesson-choice.wrong{border-color:#bd6d61;background:#3a2824}
 .lesson-challenge{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
 .lesson-level{font:11px Arial;letter-spacing:1px;color:var(--gold)}
+.clock-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.clock-box{background:#191714;border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.clock-box small{font:11px Arial;letter-spacing:1px;color:var(--muted)}
+.clock-box strong{font:700 22px Arial;font-variant-numeric:tabular-nums;color:var(--cream)}
+.clock-box.active{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.clock-box.expired strong{color:var(--red)}
 .opening-tools{margin-bottom:14px}
 .opening-filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .opening-filters .field{margin:0;min-width:170px;flex:1}
@@ -68,7 +74,7 @@
 <div class="card"><div class="eyebrow">ПРАКТИКА</div><div class="num" id="gameCount">0</div><h3>Тренировочных партий</h3></div>
 <div class="card"><div class="eyebrow">ЦЕЛЬ</div><div class="num">♔</div><h3>Турнирная подготовка</h3><p class="muted">Системная работа над качеством решений.</p></div></div>
 <h2 class="section-title">Продолжить обучение</h2><div class="cards"><div class="card"><span class="pill">УРОК</span><h3>Активность фигур</h3><p class="muted">Как улучшать положение фигур и создавать угрозы.</p><button onclick="openLesson(1)">Открыть урок</button></div><div class="card"><span class="pill">ТАКТИКА</span><h3>Вилка конём</h3><p class="muted">Найди ход, который создаёт две угрозы одновременно.</p><button onclick="show('puzzles')">Решать задачи</button></div><div class="card"><span class="pill">ПРАКТИКА</span><h3>Партия против компьютера</h3><p class="muted">Играй белыми против простого встроенного бота.</p><button onclick="newGame()">Начать партию</button></div></div></section>
-<section class="view" id="play"><h2 class="section-title">Игровая доска</h2><div class="layout"><div><div class="board" id="board" aria-label="Шахматная доска"></div><div class="controls"><button onclick="undo()">↶ Назад</button><button onclick="resetGame()">↻ Новая партия</button><button onclick="flipBoard()">⇅ Перевернуть</button><button onclick="copyPGN()">Копировать PGN</button></div></div><div class="side"><div class="status" id="gameStatus">Ход белых</div><div class="card"><h3>Режим игры</h3><select class="field" id="mode"><option value="two">Игра вдвоём на одном устройстве</option><option value="bot">Против компьютера · Stockfish</option></select><label for="botSkill">Сила компьютера</label><select class="field" id="botSkill"><option value="1">Новичок</option><option value="5">Любитель</option><option value="10" selected>Клубный уровень</option><option value="15">Сильный</option><option value="20">Максимальная сила</option></select><p id="engineStatus" class="muted">Stockfish загружается при первом запуске игры против компьютера.</p><div class="controls"><button class="primary" onclick="newGame()">Новая партия</button><button onclick="checkStockfish()">Проверить Stockfish</button></div></div><div class="card"><h3>Ходы</h3><div class="moves" id="moves">Партия ещё не началась.</div></div><div class="notice">Правила ходов проверяются библиотекой chess.js при подключении к интернету. Включены рокировка, взятие на проходе, превращение пешки, шах, мат и пат.</div></div></div></section>
+<section class="view" id="play"><h2 class="section-title">Игровая доска</h2><div class="layout"><div><div class="board" id="board" aria-label="Шахматная доска"></div><div class="controls"><button onclick="undo()">↶ Назад</button><button onclick="resetGame()">↻ Новая партия</button><button onclick="flipBoard()">⇅ Перевернуть</button><button onclick="copyPGN()">Копировать PGN</button></div></div><div class="side"><div class="status" id="gameStatus">Ход белых</div><div class="card"><h3>Режим игры</h3><select class="field" id="mode"><option value="two">Игра вдвоём на одном устройстве</option><option value="bot">Против компьютера · Stockfish</option></select><label for="botSkill">Сила компьютера</label><select class="field" id="botSkill"><option value="1">Новичок</option><option value="5">Любитель</option><option value="10" selected>Клубный уровень</option><option value="15">Сильный</option><option value="20">Максимальная сила</option></select><label for="variantMode">Вариант партии</label><select id="variantMode" class="field"><option value="standard">Классические шахматы</option><option value="threecheck">Три шаха</option><option value="koth">Король горы</option></select><label for="timeControl">Контроль времени</label><select id="timeControl" class="field"><option value="off">Без часов</option><option value="60+0">Bullet · 1+0</option><option value="180+0">Blitz · 3+0</option><option value="300+0">Blitz · 5+0</option><option value="600+0">Rapid · 10+0</option><option value="900+10">Rapid · 15+10</option><option value="1800+0">Classical · 30+0</option></select><div class="clock-row"><div class="clock-box" id="whiteClockBox"><small>БЕЛЫЕ</small><strong id="whiteClock">—</strong></div><div class="clock-box" id="blackClockBox"><small>ЧЁРНЫЕ</small><strong id="blackClock">—</strong></div></div><p id="engineStatus" class="muted">Stockfish загружается при первом запуске игры против компьютера.</p><div class="notice">«Три шаха» и «Король горы» — локальные варианты Chess Academy. Контроль времени работает в игре на этом устройстве.</div><div class="controls"><button class="primary" onclick="newGame()">Новая партия</button><button onclick="checkStockfish()">Проверить Stockfish</button></div></div><div class="card"><h3>Ходы</h3><div class="moves" id="moves">Партия ещё не началась.</div></div><div class="notice">Правила ходов проверяются библиотекой chess.js при подключении к интернету. Включены рокировка, взятие на проходе, превращение пешки, шах, мат и пат.</div></div></div></section>
 <section class="view" id="lessons">
 <h2 class="section-title">Академия · учебный путь</h2>
 <p class="muted">Четыре уровня обучения: от основ до турнирной подготовки. В каждом уроке есть объяснение и контрольный вопрос.</p>
@@ -254,6 +260,9 @@ let Chess = null;
 let game=null,selected=null,flipped=false,history=[],botThinking=false,pendingPromotion=null;
 let lastAnalyzedPGN="", correctedPGN="";
 let stockfishWorker=null,stockfishLoading=null,stockfishBlobUrl=null,engineWaiters=[],engineLineListeners=[],lastEngineReviewPositions=[];let gameSaved=false;
+let activeVariant="standard",variantWinner=null,variantEndReason="",threeCheckCount={w:0,b:0},variantHistory=[];
+let clockInterval=null,clockEnabled=false,clockMs={w:0,b:0},clockIncrementMs=0,clockActiveColor="w",clockLastTick=0,clockHistory=[],currentTimeControl="off";
+
 const endgamePositions=[
   {name:"Король и пешка против короля",fen:"8/8/4k3/8/4K3/8/4P3/8 w - - 0 1",goal:"Проведи пешку e2 в ферзи, используя помощь короля."},
   {name:"Мат королём и ладьёй",fen:"k7/8/2K5/8/8/8/8/R7 w - - 0 1",goal:"Используй короля и ладью, чтобы поставить мат одинокому королю."},
@@ -333,12 +342,119 @@ function setStats(s){localStorage.setItem('caStats',JSON.stringify(s));renderSta
 function renderStats(){let s=getStats();$('lessonCount').textContent=s.lessons.length;$('puzzleCount').textContent=s.puzzles;$('gameCount').textContent=s.games;$('lessonBar').style.width=Math.min(100,s.lessons.length/lessons.length*100)+'%';$('puzzleBar').style.width=Math.min(100,s.puzzles/30*100)+'%';$('pLessons').textContent=s.lessons.length;$('pPuzzles').textContent=s.puzzles;$('pGames').textContent=s.games}
 function show(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));if(id==='play')renderBoard();if(id==='progress'){renderArchive();renderAchievements();renderAnalytics()}}
 $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-view]');if(b)show(b.dataset.view)});
-function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();gameSaved=false;history=[];renderBoard();renderLessons();renderOpenings();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics()}
-function renderBoard(){if(!game)return;let board=$('board');board.innerHTML='';let rows=flipped?[...Array(8).keys()]:[...Array(8).keys()];if(flipped)rows.reverse();for(let ri=0;ri<8;ri++){let r=flipped?7-ri:ri;for(let ci=0;ci<8;ci++){let f=flipped?7-ci:ci,sq=String.fromCharCode(97+f)+(8-r),piece=game.get(sq),b=document.createElement('button');b.className='sq '+((r+f)%2?'dark':'light');b.dataset.sq=sq;if(selected===sq)b.classList.add('sel');if(selected){let moves=game.moves({square:selected,verbose:true});if(moves.some(m=>m.to===sq))b.classList.add(piece?'capture':'target')}if(piece){const isWhitePawn=piece.color==='w'&&piece.type==='p';b.textContent=isWhitePawn?'♟︎':glyph[piece.color][piece.type];b.style.color=piece.color==='w'?'#fffaf0':'#191714';b.style.textShadow=piece.color==='w'?'0 1px 2px #30291f':'0 1px 1px #e9d8b7';if(isWhitePawn)b.classList.add('white-pawn');b.setAttribute('aria-label',(piece.color==='w'?'Белая ':'Чёрная ')+({k:'король',q:'ферзь',r:'ладья',b:'слон',n:'конь',p:'пешка'}[piece.type])+' '+sq)}if(ci===0){let c=document.createElement('span');c.className='coord';c.textContent=8-r;b.append(c)}if(ri===7){let c=document.createElement('span');c.className='coord file';c.textContent=String.fromCharCode(97+f);b.append(c)}b.onclick=()=>squareClick(sq);board.append(b)}}let turn=game.turn()==='w'?'Белые':'Чёрные';let status=game.isCheckmate()?'Мат! '+(game.turn()==='w'?'Чёрные':'Белые')+' победили.':game.isDraw()?'Ничья.':turn+' ходят'+(game.isCheck()?' · Шах!':'');$('gameStatus').textContent=status;$('moves').textContent=game.history().length?game.history().reduce((a,m,i)=>a+(i%2===0?Math.floor(i/2+1)+'. ':'')+m+' ', ''):'Партия ещё не началась.'}
-function squareClick(sq){if(!game||game.isGameOver()||botThinking||pendingPromotion)return;let p=game.get(sq);if(selected){let moving=game.get(selected);if(moving&&moving.type==='p'&&(sq[1]==='8'||sq[1]==='1')&&game.moves({square:selected,verbose:true}).some(m=>m.to===sq)){pendingPromotion={from:selected,to:sq};let side=game.turn();let types=['q','r','b','n'];$('promotionModal').querySelectorAll('.promotion-options button').forEach((btn,i)=>{btn.textContent=glyph[side][types[i]];btn.style.color=side==='w'?'#fffaf0':'#191714'});$('promotionModal').classList.add('open');$('promotionModal').querySelector('.promotion-options button').focus();return}let move;try{move=game.move({from:selected,to:sq})}catch(e){}if(move){afterPlayerMove();return}if(p&&p.color===game.turn()){selected=sq}else selected=null}else if(p&&p.color===game.turn())selected=sq;renderBoard()}
+function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();gameSaved=false;history=[];configureGameSession(true);renderBoard();renderLessons();renderOpenings();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics()}
+
+function snapshotVariant(){variantHistory.push({winner:variantWinner,reason:variantEndReason,checks:{...threeCheckCount}});}
+function snapshotClock(){clockHistory.push({ms:{...clockMs},active:clockActiveColor,enabled:clockEnabled,increment:clockIncrementMs});}
+function formatClock(ms){
+  const total=Math.max(0,Math.ceil(ms/1000)),minutes=Math.floor(total/60),seconds=total%60;
+  return String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0");
+}
+function renderClock(){
+  const white=$("whiteClock"),black=$("blackClock");if(!white||!black)return;
+  white.textContent=clockEnabled?formatClock(clockMs.w):"—";
+  black.textContent=clockEnabled?formatClock(clockMs.b):"—";
+  $("whiteClockBox").classList.toggle("active",clockEnabled&&clockActiveColor==="w");
+  $("blackClockBox").classList.toggle("active",clockEnabled&&clockActiveColor==="b");
+  $("whiteClockBox").classList.toggle("expired",clockEnabled&&clockMs.w<=0);
+  $("blackClockBox").classList.toggle("expired",clockEnabled&&clockMs.b<=0);
+}
+function stopGameClock(){if(clockInterval!==null){clearInterval(clockInterval);clockInterval=null;}}
+function startClockTimer(){
+  if(!clockEnabled||clockInterval!==null||variantWinner||game?.isGameOver())return;
+  clockLastTick=Date.now();
+  clockInterval=setInterval(()=>{
+    if(!clockEnabled||variantWinner||!game||game.isGameOver()){stopGameClock();return;}
+    const now=Date.now(),elapsed=now-clockLastTick;clockLastTick=now;
+    clockMs[clockActiveColor]=Math.max(0,clockMs[clockActiveColor]-elapsed);
+    if(clockMs[clockActiveColor]<=0){
+      variantWinner=clockActiveColor==="w"?"b":"w";
+      variantEndReason="Время истекло.";
+      stopGameClock();renderClock();renderBoard();finishGame();return;
+    }
+    renderClock();
+  },100);
+}
+function configureGameSession(startClock=true){
+  activeVariant=$("variantMode")?.value||"standard";
+  variantWinner=null;variantEndReason="";threeCheckCount={w:0,b:0};variantHistory=[];
+  const controls={"off":[0,0],"60+0":[60000,0],"180+0":[180000,0],"300+0":[300000,0],"600+0":[600000,0],"900+10":[900000,10000],"1800+0":[1800000,0]};
+  currentTimeControl=$("timeControl")?.value||"off";
+  const choice=controls[currentTimeControl]||controls.off;
+  stopGameClock();clockEnabled=choice[0]>0;clockMs={w:choice[0],b:choice[0]};clockIncrementMs=choice[1];
+  clockActiveColor=game?.turn()||"w";clockLastTick=Date.now();clockHistory=[];
+  snapshotVariant();snapshotClock();renderClock();
+  if(startClock)startClockTimer();
+}
+function switchClockAfterMove(mover){
+  if(clockEnabled){
+    clockMs[mover]+=clockIncrementMs;
+    clockActiveColor=game.turn();clockLastTick=Date.now();startClockTimer();
+  }
+  snapshotClock();
+}
+function applyVariantAfterMove(mover){
+  if(variantWinner){snapshotVariant();return;}
+  if(activeVariant==="threecheck"&&game.isCheck()){
+    threeCheckCount[mover]++;
+    if(threeCheckCount[mover]>=3){variantWinner=mover;variantEndReason="Третий шах — победа в варианте «Три шаха».";}
+  }
+  if(activeVariant==="koth"){
+    const center=["d4","e4","d5","e5"];
+    if(center.some(square=>{const piece=game.get(square);return piece&&piece.type==="k"&&piece.color===mover;})){
+      variantWinner=mover;variantEndReason="Король достиг центра — победа в «Короле горы».";
+    }
+  }
+  snapshotVariant();
+}
+
+function renderBoard
+function renderBoard(){
+  if(!game)return;
+  let board=$("board");board.innerHTML="";
+  let rows=flipped?[...Array(8).keys()]:[...Array(8).keys()];if(flipped)rows.reverse();
+  for(let ri=0;ri<8;ri++){
+    let r=flipped?7-ri:ri;
+    for(let ci=0;ci<8;ci++){
+      let f=flipped?7-ci:ci,square=String.fromCharCode(97+f)+(8-r),piece=game.get(square),button=document.createElement("button");
+      button.className="sq "+((r+f)%2?"dark":"light");button.dataset.sq=square;
+      if(selected===square)button.classList.add("sel");
+      if(selected){let moves=game.moves({square:selected,verbose:true});if(moves.some(m=>m.to===square))button.classList.add(piece?"capture":"target");}
+      if(piece){
+        const isWhitePawn=piece.color==="w"&&piece.type==="p";
+        button.textContent=isWhitePawn?"♟︎":glyph[piece.color][piece.type];
+        button.style.color=piece.color==="w"?"#fffaf0":"#191714";
+        button.style.textShadow=piece.color==="w"?"0 1px 2px #30291f":"0 1px 1px #e9d8b7";
+        if(isWhitePawn)button.classList.add("white-pawn");
+        button.setAttribute("aria-label",(piece.color==="w"?"Белая ":"Чёрная ")+({k:"король",q:"ферзь",r:"ладья",b:"слон",n:"конь",p:"пешка"}[piece.type])+" "+square);
+      }
+      if(ci===0){let c=document.createElement("span");c.className="coord";c.textContent=8-r;button.append(c);}
+      if(ri===7){let c=document.createElement("span");c.className="coord file";c.textContent=String.fromCharCode(97+f);button.append(c);}
+      button.onclick=()=>squareClick(square);board.append(button);
+    }
+  }
+  let turn=game.turn()==="w"?"Белые":"Чёрные";
+  let status=variantWinner
+    ? (variantWinner==="w"?"Белые":"Чёрные")+" победили. "+variantEndReason
+    : game.isCheckmate()?"Мат! "+(game.turn()==="w"?"Чёрные":"Белые")+" победили."
+    : game.isDraw()?"Ничья."
+    : turn+" ходят"+(game.isCheck()?" · Шах!":"");
+  if(activeVariant==="threecheck"&&!variantWinner&&!game.isGameOver())status+=" · Три шаха: "+threeCheckCount.w+"/3 — "+threeCheckCount.b+"/3";
+  $("gameStatus").textContent=status;
+  $("moves").textContent=game.history().length?game.history().reduce((a,m,i)=>a+(i%2===0?Math.floor(i/2+1)+". ":"")+m+" ",""):"Партия ещё не началась.";
+  renderClock();
+}
+function squareClick
+function squareClick(sq){if(!game||game.isGameOver()||variantWinner||botThinking||pendingPromotion)return;let p=game.get(sq);if(selected){let moving=game.get(selected);if(moving&&moving.type==='p'&&(sq[1]==='8'||sq[1]==='1')&&game.moves({square:selected,verbose:true}).some(m=>m.to===sq)){pendingPromotion={from:selected,to:sq};let side=game.turn();let types=['q','r','b','n'];$('promotionModal').querySelectorAll('.promotion-options button').forEach((btn,i)=>{btn.textContent=glyph[side][types[i]];btn.style.color=side==='w'?'#fffaf0':'#191714'});$('promotionModal').classList.add('open');$('promotionModal').querySelector('.promotion-options button').focus();return}let move;try{move=game.move({from:selected,to:sq})}catch(e){}if(move){afterPlayerMove();return}if(p&&p.color===game.turn()){selected=sq}else selected=null}else if(p&&p.color===game.turn())selected=sq;renderBoard()}
 function completePromotion(piece){if(!pendingPromotion||!game)return;let move;try{move=game.move({from:pendingPromotion.from,to:pendingPromotion.to,promotion:piece})}catch(e){}pendingPromotion=null;$('promotionModal').classList.remove('open');if(move){afterPlayerMove()}else{selected=null;renderBoard()}}
 function cancelPromotion(){pendingPromotion=null;$('promotionModal').classList.remove('open');selected=null;renderBoard()}
-function afterPlayerMove(){history.push(game.fen());selected=null;renderBoard();if(game.isGameOver()){finishGame();return}if($('mode').value==='bot'&&game.turn()==='b')setTimeout(()=>botMove(),250)}
+function afterPlayerMove(){
+  const mover=game.turn()==="w"?"b":"w";
+  history.push(game.fen());applyVariantAfterMove(mover);switchClockAfterMove(mover);
+  selected=null;renderBoard();
+  if(variantWinner||game.isGameOver()){finishGame();return;}
+  if($("mode").value==="bot"&&game.turn()==="b")setTimeout(()=>botMove(),250);
+}
 function dispatchEngineLine(line){
   engineLineListeners.forEach(listener=>{try{listener(line)}catch(error){console.warn(error)}});
   for(let i=engineWaiters.length-1;i>=0;i--){
@@ -440,36 +556,37 @@ function randomLegalBotMove(targetGame){
   return targetGame.move({from:choice.from,to:choice.to,promotion:choice.promotion||"q"});
 }
 async function botMove(){
-  if(!game||game.isGameOver()||botThinking)return;
+  if(!game||game.isGameOver()||variantWinner||botThinking)return;
   const activeGame=game,fen=activeGame.fen();botThinking=true;
   $("engineStatus").textContent="Stockfish думает...";
   try{
     const skill=Number($("botSkill")?.value||10);
     const result=await searchStockfish(fen,650,skill);
-    if(game!==activeGame)return;
+    if(game!==activeGame||variantWinner||gameSaved)return;
     const uci=result.bestMove;
     if(!uci||uci==="(none)")throw new Error("Движок не вернул ход.");
     const move=activeGame.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
     if(!move)throw new Error("Движок предложил нелегальный ход.");
-    history.push(activeGame.fen());
+    history.push(activeGame.fen());applyVariantAfterMove("b");switchClockAfterMove("b");
     $("engineStatus").textContent="Stockfish 19 · "+result.info.replace(/^info\s+/,"");
   }catch(error){
     if(game===activeGame){
       const fallback=randomLegalBotMove(activeGame);
-      if(fallback){history.push(activeGame.fen());$("engineStatus").textContent="Stockfish недоступен; временно сделан случайный легальный ход.";}
+      if(fallback&&!variantWinner&&!gameSaved){history.push(activeGame.fen());applyVariantAfterMove("b");switchClockAfterMove("b");$("engineStatus").textContent="Stockfish недоступен; временно сделан случайный легальный ход.";}
       else $("engineStatus").textContent="Не удалось сделать ход.";
     }
   }finally{
     if(game===activeGame)botThinking=false;
   }
-  if(game===activeGame){renderBoard();if(activeGame.isGameOver())finishGame();}
+  if(game===activeGame){renderBoard();if(variantWinner||activeGame.isGameOver())finishGame();}
 }
 function finishGame(){
   if(!game||gameSaved)return;
-  gameSaved=true;
+  stopGameClock();gameSaved=true;
   const s=getStats();s.games++;setStats(s);
   let result="1/2-1/2";
-  if(game.isCheckmate())result=game.turn()==="w"?"0-1":"1-0";
+  if(variantWinner)result=variantWinner==="w"?"1-0":"0-1";
+  else if(game.isCheckmate())result=game.turn()==="w"?"0-1":"1-0";
   const now=new Date(),date=now.toISOString().slice(0,10);
   try{
     const archive=JSON.parse(localStorage.getItem("caGameArchive")||"[]");
@@ -478,17 +595,29 @@ function finishGame(){
     game.header("Result",result);
     game.header("White","Player 1");
     game.header("Black",$("mode").value==="bot"?"Stockfish":"Player 2");
+    game.header("Variant",activeVariant==="threecheck"?"Three-check":activeVariant==="koth"?"King of the Hill":"Standard");
+    if(clockEnabled)game.header("TimeControl",currentTimeControl.replace("+",":"));
     const pgn=game.pgn({maxWidth:80,newline:"\n"});
-    archive.unshift({id:Date.now(),date:now.toLocaleString("ru-RU"),result,moves:game.history().length,pgn});
+    archive.unshift({id:Date.now(),date:now.toLocaleString("ru-RU"),result,variant:activeVariant,timeControl:currentTimeControl,moves:game.history().length,pgn});
     localStorage.setItem("caGameArchive",JSON.stringify(archive.slice(0,50)));
   }catch(error){console.warn("Could not save game archive entry",error);}
-  renderArchive();
-  renderAchievements();
-  renderAnalytics();
+  renderArchive();renderAchievements();renderAnalytics();
 }
-function resetGame(){if(typeof Chess==='undefined')return;pendingPromotion=null;gameSaved=false;$('promotionModal').classList.remove('open');game=new Chess();selected=null;history=[];renderBoard()}
+function resetGame
+function resetGame(){if(typeof Chess==='undefined')return;pendingPromotion=null;gameSaved=false;$('promotionModal').classList.remove('open');game=new Chess();selected=null;history=[];configureGameSession(true);renderBoard()}
 function newGame(){resetGame();show('play')}
-function undo(){if(!game||!game.history().length)return;game.undo();if($('mode').value==='bot'&&game.turn()==='b')game.undo();selected=null;renderBoard()}
+function undo(){
+  if(!game||!game.history().length)return;
+  let undone=0;game.undo();undone++;
+  if($("mode").value==="bot"&&game.turn()==="b"&&game.history().length){game.undo();undone++;}
+  selected=null;
+  for(let i=0;i<undone;i++){variantHistory.pop();clockHistory.pop();}
+  const variantState=variantHistory[variantHistory.length-1]||{winner:null,reason:"",checks:{w:0,b:0}};
+  variantWinner=variantState.winner;variantEndReason=variantState.reason;threeCheckCount={...variantState.checks};
+  const clockState=clockHistory[clockHistory.length-1];
+  if(clockState){clockMs={...clockState.ms};clockActiveColor=clockState.active;clockEnabled=clockState.enabled;clockIncrementMs=clockState.increment;clockLastTick=Date.now();startClockTimer();}
+  gameSaved=false;renderBoard();
+}
 function flipBoard(){flipped=!flipped;renderBoard()}
 function copyPGN(){if(!game)return;let pgn=game.pgn();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(pgn).then(()=>alert('PGN скопирован')).catch(()=>alert(pgn))}else{alert(pgn)}}
 function renderLessons(){
@@ -1068,7 +1197,7 @@ async function analyzePGNwithEngine(){
 }
 function loadEngineReviewPosition(fen){
   try{
-    game=new Chess(fen);gameSaved=false;selected=null;pendingPromotion=null;history=[];botThinking=false;show("play");renderBoard();
+    game=new Chess(fen);gameSaved=false;selected=null;pendingPromotion=null;history=[];botThinking=false;configureGameSession(false);show("play");renderBoard();
     $("engineStatus").textContent="Открыта позиция из компьютерного разбора.";
   }catch(error){alert("Не удалось открыть позицию: "+(error.message||error));}
 }
@@ -1089,6 +1218,7 @@ function loadAnalyzedPGNToBoard(){
     selected=null;
     pendingPromotion=null;
     botThinking=false;
+    configureGameSession(false);
     show('play');
     renderBoard();
   }catch(e){
@@ -1101,7 +1231,7 @@ function loadCustomFen(){
   try{
     const next=new Chess(fen);
     game=next;gameSaved=false;selected=null;pendingPromotion=null;history=[];botThinking=false;
-    $("mode").value="bot";show("play");renderBoard();
+    $("mode").value="bot";configureGameSession(true);show("play");renderBoard();
     $("engineStatus").textContent="Позиция загружена. Противник: Stockfish.";
     $("fenFeedback").textContent="FEN корректен. Позиция открыта на игровой доске.";
   }catch(error){
@@ -1119,7 +1249,7 @@ function loadEndgame(index){
   const item=endgamePositions[index];if(!item)return;
   try{
     game=new Chess(item.fen);gameSaved=false;selected=null;pendingPromotion=null;history=[];botThinking=false;
-    $("mode").value="bot";show("play");renderBoard();
+    $("mode").value="bot";configureGameSession(true);show("play");renderBoard();
     $("engineStatus").textContent="Эндшпильная тренировка: "+item.goal;
   }catch(error){alert("Не удалось загрузить эндшпиль: "+(error.message||error));}
 }
@@ -1188,7 +1318,7 @@ function loadArchivedGame(id){
   const item=getArchive().find(entry=>entry.id===id);if(!item)return;
   try{
     const loaded=new Chess();loaded.loadPgn(item.pgn);
-    game=loaded;gameSaved=false;history=[];selected=null;pendingPromotion=null;botThinking=false;show("play");renderBoard();
+    game=loaded;gameSaved=false;history=[];selected=null;pendingPromotion=null;botThinking=false;configureGameSession(false);show("play");renderBoard();
     $("engineStatus").textContent="Партия загружена из архива.";
   }catch(error){alert("Не удалось открыть партию из архива: "+(error.message||error));}
 }
