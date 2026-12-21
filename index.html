@@ -124,7 +124,7 @@
       <h3>Параметры тренировки</h3>
       <p>Рейтинговый режим изменяет твой внутренний рейтинг задач. В Rush нужно решать как можно быстрее. Три ошибки завершают забег.</p>
       <p class="muted">Рейтинг Chess Academy отдельный и не связан с рейтингом FIDE или Chess.com.</p>
-      <div class="controls"><button onclick="stopPuzzleRush()">Завершить Rush</button><button onclick="startPuzzleRush(180)">Новый забег</button></div>
+      <div class="controls"><button onclick="finishPuzzleRush('Забег завершён вручную.')">Завершить Rush</button><button onclick="startPuzzleRush(180)">Новый забег</button></div>
     </div>
     <div class="card">
       <h3>Темы в наборе</h3>
@@ -416,19 +416,18 @@ function finishGame(){
   const now=new Date(),date=now.toISOString().slice(0,10);
   try{
     const archive=JSON.parse(localStorage.getItem("caGameArchive")||"[]");
-    const savedGame=new Chess(game.fen());
-    const headers=game.header()||{};
-    savedGame.header("Event","Chess Academy training game");
-    savedGame.header("Date",date.replace(/-/g,"."));
-    savedGame.header("Result",result);
-    savedGame.header("White",headers.White||"White");
-    savedGame.header("Black",headers.Black||($("mode").value==="bot"?"Stockfish":"Black"));
-    const pgn=game.pgn({maxWidth:80, newline:"\n"});
+    game.header("Event","Chess Academy training game");
+    game.header("Date",date.replace(/-/g,"."));
+    game.header("Result",result);
+    game.header("White","Player 1");
+    game.header("Black",$("mode").value==="bot"?"Stockfish":"Player 2");
+    const pgn=game.pgn({maxWidth:80,newline:"\n"});
     archive.unshift({id:Date.now(),date:now.toLocaleString("ru-RU"),result,moves:game.history().length,pgn});
     localStorage.setItem("caGameArchive",JSON.stringify(archive.slice(0,50)));
   }catch(error){console.warn("Could not save game archive entry",error);}
   renderArchive();
   renderAchievements();
+  renderAnalytics();
 }
 function resetGame(){if(typeof Chess==='undefined')return;pendingPromotion=null;gameSaved=false;$('promotionModal').classList.remove('open');game=new Chess();selected=null;history=[];renderBoard()}
 function newGame(){resetGame();show('play')}
@@ -730,11 +729,11 @@ function clickPuzzleSquare(square){
       $("puzzleFeedback").textContent="Верно! Правильный ход: "+done.san+".";
       $("puzzleExplanation").textContent=activePuzzle.explanation;
       $("puzzleExplanation").hidden=false;
-      if(rushRunning){rushScore++;updatePuzzleModeUI();if(rushTimerHandle!==null)setTimeout(()=>{if(rushRunning)renderPuzzle();},800);}
+      if(rushRunning){rushScore++;updatePuzzleModeUI();setTimeout(()=>{if(rushRunning)renderPuzzle();},800);}
     }else{
       recordTacticAttempt(false);puzzleSelected=null;renderPuzzleBoard();
       $("puzzleFeedback").textContent="Не этот ход. Попробуй ещё раз: ищи "+activePuzzle.theme.toLowerCase()+".";
-      if(rushRunning){rushMisses++;updatePuzzleModeUI();if(rushMisses>=3){finishPuzzleRush("Три ошибки — забег завершён.");}else if(rushTimerHandle!==null){setTimeout(()=>{if(rushRunning)renderPuzzle();},850);}}
+      if(rushRunning){rushMisses++;updatePuzzleModeUI();if(rushMisses>=3){finishPuzzleRush("Три ошибки — забег завершён.");}else{setTimeout(()=>{if(rushRunning)renderPuzzle();},850);}}
     }
     return;
   }
@@ -754,7 +753,7 @@ function renderPuzzle(){
   activePuzzle=puzzleMode==="daily"?stableDailyPuzzle():chooseNextPuzzle();
   puzzleGame=new Chess(activePuzzle.fen);puzzleSelected=null;puzzleSolved=false;puzzleHintLevel=0;puzzleHintSquares=[];puzzleHadMistake=false;
   const state=readTacticProgress();
-  const modeNames={adaptive:"АДАПТИВНАЯ ТРЕНИРОВКА",rated:"РЕЙТИНГОВЫЕ ЗАДАЧИ",daily:"ЗАДАЧА ДНЯ",missed:"ПОВТОРЕНИЕ ОШИБОК",rush3:"PUZZLE RUSH · 3 МИН",rush5:"PUZZLE RUSH · 5 МИН",survival:"РЕЖИМ ВЫЖИВАНИЯ"};
+  const modeNames={adaptive:"АДАПТИВНАЯ ТРЕНИРОВКА",custom:"ТЕМАТИЧЕСКАЯ ТРЕНИРОВКА",rated:"РЕЙТИНГОВЫЕ ЗАДАЧИ",daily:"ЗАДАЧА ДНЯ",missed:"ПОВТОРЕНИЕ ОШИБОК",rush3:"PUZZLE RUSH · 3 МИН",rush5:"PUZZLE RUSH · 5 МИН",survival:"РЕЖИМ ВЫЖИВАНИЯ"};
   $("puzzleCounter").textContent=puzzleMode==="daily"?"ЗАДАЧА ДНЯ · "+new Date().toLocaleDateString("ru-RU"):"БАНК: "+puzzles.length+" · №"+state.step;
   $("puzzleLevel").textContent=activePuzzle.level.toUpperCase()+" · "+activePuzzle.theme.toUpperCase();
   $("puzzleTitle").textContent=activePuzzle.title;
@@ -939,7 +938,7 @@ async function analyzePGNwithEngine(){
 }
 function loadEngineReviewPosition(fen){
   try{
-    game=new Chess(fen);selected=null;pendingPromotion=null;history=[];botThinking=false;show("play");renderBoard();
+    game=new Chess(fen);gameSaved=false;selected=null;pendingPromotion=null;history=[];botThinking=false;show("play");renderBoard();
     $("engineStatus").textContent="Открыта позиция из компьютерного разбора.";
   }catch(error){alert("Не удалось открыть позицию: "+(error.message||error));}
 }
@@ -955,6 +954,7 @@ function loadAnalyzedPGNToBoard(){
     const loaded=new Chess();
     loaded.loadPgn(lastAnalyzedPGN);
     game=loaded;
+    gameSaved=false;
     history=[];
     selected=null;
     pendingPromotion=null;
@@ -970,7 +970,7 @@ function loadCustomFen(){
   if(!fen){$("fenFeedback").textContent="Вставь FEN перед загрузкой.";return;}
   try{
     const next=new Chess(fen);
-    game=next;selected=null;pendingPromotion=null;history=[];botThinking=false;
+    game=next;gameSaved=false;selected=null;pendingPromotion=null;history=[];botThinking=false;
     $("mode").value="bot";show("play");renderBoard();
     $("engineStatus").textContent="Позиция загружена. Противник: Stockfish.";
     $("fenFeedback").textContent="FEN корректен. Позиция открыта на игровой доске.";
@@ -988,7 +988,7 @@ function copyCurrentFEN(){
 function loadEndgame(index){
   const item=endgamePositions[index];if(!item)return;
   try{
-    game=new Chess(item.fen);selected=null;pendingPromotion=null;history=[];botThinking=false;
+    game=new Chess(item.fen);gameSaved=false;selected=null;pendingPromotion=null;history=[];botThinking=false;
     $("mode").value="bot";show("play");renderBoard();
     $("engineStatus").textContent="Эндшпильная тренировка: "+item.goal;
   }catch(error){alert("Не удалось загрузить эндшпиль: "+(error.message||error));}
@@ -1058,7 +1058,7 @@ function loadArchivedGame(id){
   const item=getArchive().find(entry=>entry.id===id);if(!item)return;
   try{
     const loaded=new Chess();loaded.loadPgn(item.pgn);
-    game=loaded;gameSaved=true;history=[];selected=null;pendingPromotion=null;botThinking=false;show("play");renderBoard();
+    game=loaded;gameSaved=false;history=[];selected=null;pendingPromotion=null;botThinking=false;show("play");renderBoard();
     $("engineStatus").textContent="Партия загружена из архива.";
   }catch(error){alert("Не удалось открыть партию из архива: "+(error.message||error));}
 }
