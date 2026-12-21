@@ -416,10 +416,27 @@ const puzzleSeeds=[
 let puzzles=[],customPuzzles=[];
 let activePuzzle=null,puzzleGame=null,puzzleSelected=null,puzzleSolved=false,puzzleHintLevel=0,puzzleHintSquares=[],puzzleHadMistake=false;
 let puzzleMode="adaptive",puzzleThemeFilter="all",rushTimerHandle=null,rushSecondsRemaining=0,rushScore=0,rushMisses=0,rushRunning=false,ratedPuzzleRating=800,puzzleAdvanceHandle=null;
-function getStats(){return JSON.parse(localStorage.getItem('caStats')||'{"lessons":[],"puzzles":0,"games":0}')}
+function getStats(){
+  const defaults={lessons:[],puzzles:0,games:0};
+  try{
+    const saved=JSON.parse(localStorage.getItem("caStats")||"null");
+    if(!saved||typeof saved!=="object")return defaults;
+    return {
+      lessons:Array.isArray(saved.lessons)?[...new Set(saved.lessons.filter(Number.isInteger))]:[],
+      puzzles:Number.isFinite(Number(saved.puzzles))?Number(saved.puzzles):0,
+      games:Number.isFinite(Number(saved.games))?Number(saved.games):0
+    };
+  }catch(error){console.warn("Could not read lesson statistics",error);return defaults;}
+}
 function setStats(s){localStorage.setItem('caStats',JSON.stringify(s));renderStats()}
 function renderStats(){let s=getStats();$('lessonCount').textContent=s.lessons.length;$('puzzleCount').textContent=s.puzzles;$('gameCount').textContent=s.games;$('lessonBar').style.width=Math.min(100,s.lessons.length/lessons.length*100)+'%';$('puzzleBar').style.width=Math.min(100,s.puzzles/30*100)+'%';$('pLessons').textContent=s.lessons.length;$('pPuzzles').textContent=s.puzzles;$('pGames').textContent=s.games}
-function show(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));if(id==='play'){renderBoard();startClockTimer()}if(id==='progress'){renderArchive();renderAchievements();renderAnalytics()}}
+function show(id){
+  document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===id));
+  document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.view===id));
+  if(id==="play"){renderBoard();startClockTimer();}
+  if(id==="progress"){renderArchive();renderAchievements();renderAnalytics();}
+  if(id==="account")renderPersonalCabinet();
+}
 $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-view]');if(b)show(b.dataset.view)});
 function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderOpenings();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics()}
 
@@ -725,31 +742,127 @@ function renderLessons(){
   $("lessonPathBar").style.width=Math.min(100,completed/total*100)+"%";
   $("lessonPathText").textContent="Пройдено "+completed+" из "+total+" уроков · "+Math.round(completed/total*100)+"% программы";
 }
+let activeLessonIndex=null,lessonAnswerCorrect=false;
+function getLessonNotes(){
+  try{
+    const saved=JSON.parse(localStorage.getItem("caLessonNotes")||"{}");
+    return saved&&typeof saved==="object"&&!Array.isArray(saved)?saved:{};
+  }catch(error){console.warn("Could not read lesson notes",error);return {};}
+}
+function writeLessonNotes(notes){localStorage.setItem("caLessonNotes",JSON.stringify(notes));}
+function saveLessonNote(index,silent=false){
+  const textarea=$("lessonNote");if(!textarea)return;
+  const notes=getLessonNotes(),value=textarea.value;
+  if(value.trim())notes[String(index)]={text:value,updatedAt:new Date().toISOString()};
+  else delete notes[String(index)];
+  writeLessonNotes(notes);
+  const status=$("lessonNoteStatus");
+  if(status)status.textContent=value.trim()?"Заметка сохранена и доступна в личном кабинете.":"Пустая заметка удалена.";
+  if(!silent)renderPersonalCabinet();
+}
+function saveCabinetNote(index,value){
+  const notes=getLessonNotes();
+  if(value.trim())notes[String(index)]={text:value,updatedAt:new Date().toISOString()};
+  else delete notes[String(index)];
+  writeLessonNotes(notes);renderPersonalCabinet();
+}
+function deleteLessonNote(index){
+  const notes=getLessonNotes();delete notes[String(index)];writeLessonNotes(notes);renderPersonalCabinet();
+}
+function renderPersonalNotes(){
+  const list=$("personalNotesList");if(!list)return;
+  list.innerHTML="";
+  const notes=getLessonNotes();
+  const saved=Object.entries(notes).filter(([index,note])=>{
+    const value=typeof note==="string"?note:(note?.text||"");
+    return lessons[Number(index)]&&value.trim();
+  });
+  $("cabinetNotesCount").textContent=saved.length;
+  if(!saved.length){
+    const empty=document.createElement("p");empty.className="muted";
+    empty.textContent="Пока заметок нет. Открой урок, запиши важные мысли — и они появятся здесь.";
+    list.append(empty);return;
+  }
+  saved.sort((a,b)=>Number(a[0])-Number(b[0])).forEach(([key,note])=>{
+    const index=Number(key),lesson=lessons[index],value=typeof note==="string"?note:note.text,updated=typeof note==="string"?"":note.updatedAt;
+    const card=document.createElement("div");card.className="card personal-note-card";
+    const title=document.createElement("b");title.textContent=(index+1)+". "+lesson.title;
+    const stamp=document.createElement("small");stamp.className="muted";
+    stamp.textContent=updated?"Изменено: "+new Date(updated).toLocaleString("ru-RU"):"";
+    const area=document.createElement("textarea");area.value=value;area.setAttribute("aria-label","Заметка к уроку "+lesson.title);
+    const actions=document.createElement("div");actions.className="controls";
+    const save=document.createElement("button");save.className="primary";save.textContent="Сохранить изменения";
+    save.addEventListener("click",()=>saveCabinetNote(index,area.value));
+    const open=document.createElement("button");open.textContent="Открыть урок";open.addEventListener("click",()=>openLesson(index));
+    const remove=document.createElement("button");remove.textContent="Удалить";remove.addEventListener("click",()=>deleteLessonNote(index));
+    actions.append(save,open,remove);card.append(title,stamp,area,actions);list.append(card);
+  });
+}
+function renderPersonalCabinet(){
+  const profile=$("profileName");
+  if(profile)profile.value=localStorage.getItem("caProfile")||"";
+  const stats=getStats();
+  if($("cabinetLessonsCount"))$("cabinetLessonsCount").textContent=stats.lessons.length;
+  if($("cabinetGamesCount"))$("cabinetGamesCount").textContent=getArchive().length;
+  if($("cabinetProgressText"))$("cabinetProgressText").textContent="Пройдено "+stats.lessons.length+" из "+lessons.length+" уроков · Решено "+readTacticProgress().correct+" тактических задач · Завершено "+getArchive().length+" партий.";
+  renderPersonalNotes();
+}
 function openLesson(i){
-  show("lessons");const lesson=lessons[i],done=getStats().lessons.includes(i);
-  if(!lesson)return;
+  const lesson=lessons[i];if(!lesson)return;
+  show("lessons");
+  activeLessonIndex=i;
+  const done=getStats().lessons.includes(i);
+  lessonAnswerCorrect=done;
+  const note=getLessonNotes()[String(i)];
+  const noteText=typeof note==="string"?note:(note?.text||"");
   $("lessonPanel").innerHTML=
     '<span class="pill">УРОВЕНЬ: '+lesson.level.toUpperCase()+'</span>'+
     '<p class="lesson-level">'+lesson.course.toUpperCase()+' · УРОК '+(i+1)+' / '+lessons.length+'</p>'+
     '<h3>'+lesson.title+'</h3><p>'+lesson.text+'</p>'+
     '<div class="lesson-challenge"><b>Проверка знаний</b><p>'+lesson.question+'</p>'+
     lesson.answers.map((answer,j)=>'<button class="lesson-choice" id="lessonChoice'+j+'" onclick="checkLessonAnswer('+i+','+j+')">'+answer+'</button>').join('')+
-    '<p id="lessonCheckResult" class="status" aria-live="polite">Выбери правильный ответ.</p>'+
+    '<p id="lessonCheckResult" class="status" aria-live="polite">'+(done?"Урок уже пройден. Можешь повторить проверку.":"Выбери правильный ответ.")+'</p>'+
     '<p id="lessonExplanation" class="muted" hidden></p>'+
-    '<div class="controls"><button id="completeLessonButton" class="primary" onclick="completeLesson('+i+')" disabled>Отметить урок пройденным</button></div></div>'+
-    '<p class="muted">'+(done?"Ты уже проходил этот урок. Его можно повторить.":"После правильного ответа урок можно будет отметить пройденным.")+'</p>'+
-    '<textarea id="lessonNote" placeholder="Мои заметки по уроку..."></textarea>';
-  if(done)$("completeLessonButton").disabled=false;
+    '<div class="controls"><button id="completeLessonButton" class="primary" onclick="completeLesson('+i+')" disabled>Отметить урок как пройденный</button></div></div>'+
+    '<p class="muted">'+(done?"Результат этого урока уже сохранён в прогрессе.":"После правильного ответа кнопка станет активной. Нажми её, чтобы сохранить урок в прогрессе.")+'</p>'+
+    '<h4>Мои заметки</h4>'+
+    '<textarea id="lessonNote" placeholder="Запиши сюда свои мысли по уроку..." oninput="saveLessonNote('+i+',true)">'+noteText.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</textarea>'+
+    '<div class="controls"><button onclick="saveLessonNote('+i+')">Сохранить заметку</button><button onclick="show(\'account\')">Открыть личный кабинет</button></div>'+
+    '<p id="lessonNoteStatus" class="muted" aria-live="polite">'+(noteText?"Заметка загружена. Изменения автоматически сохраняются при вводе.":"Заметка автоматически сохраняется при вводе.")+'</p>';
+  $("completeLessonButton").disabled=done;
+  if(done)$("completeLessonButton").textContent="Урок уже пройден ✓";
+  $("lessonExplanation").hidden=true;
 }
 function checkLessonAnswer(lessonIndex,answerIndex){
-  const lesson=lessons[lessonIndex],correct=answerIndex===lesson.correct;
-  lesson.answers.forEach((_,i)=>{const b=$("lessonChoice"+i);b.classList.remove("correct","wrong");if(i===answerIndex)b.classList.add(correct?"correct":"wrong");});
-  $("lessonCheckResult").textContent=correct?"Верно! Хорошо усвоен основной принцип.":"Не совсем. Попробуй ещё раз и перечитай объяснение.";
-  $("lessonExplanation").textContent=lesson.explain;$("lessonExplanation").hidden=false;
+  const lesson=lessons[lessonIndex];
+  if(!lesson||activeLessonIndex!==lessonIndex)return;
+  const correct=answerIndex===lesson.correct;
+  lessonAnswerCorrect=correct||getStats().lessons.includes(lessonIndex);
+  lesson.answers.forEach((_,i)=>{
+    const button=$("lessonChoice"+i);if(!button)return;
+    button.classList.remove("correct","wrong");
+    if(i===answerIndex)button.classList.add(correct?"correct":"wrong");
+    button.disabled=correct;
+  });
+  $("lessonCheckResult").textContent=correct
+    ?"Верно! Теперь нажми «Отметить урок как пройденный», чтобы результат попал в прогресс."
+    :"Это пока неверно. Перечитай объяснение и попробуй ещё раз.";
+  $("lessonExplanation").textContent=lesson.explain;
+  $("lessonExplanation").hidden=false;
   $("completeLessonButton").disabled=!correct&&!getStats().lessons.includes(lessonIndex);
-  if(correct)$("completeLessonButton").disabled=false;
 }
-function completeLesson(i){let s=getStats();if(!s.lessons.includes(i))s.lessons.push(i);setStats(s);renderLessons();$('lessonCheckResult').textContent='Урок отмечен как пройденный. Можно переходить дальше.';$('completeLessonButton').disabled=true}
+function completeLesson(i){
+  const stats=getStats(),alreadyDone=stats.lessons.includes(i);
+  if(!alreadyDone&&(activeLessonIndex!==i||!lessonAnswerCorrect)){
+    $("lessonCheckResult").textContent="Сначала правильно ответь на контрольный вопрос.";
+    return;
+  }
+  if(!alreadyDone)stats.lessons.push(i);
+  setStats(stats);renderLessons();renderPersonalCabinet();
+  $("lessonCheckResult").textContent="Урок отмечен как пройденный. Прогресс сохранён!";
+  $("completeLessonButton").textContent="Урок пройден ✓";
+  $("completeLessonButton").disabled=true;
+}
 function renderOpenings(){
   const target=$("openingCards"),side=$("openingSideFilter")?.value||"all",query=($("openingSearch")?.value||"").trim().toLowerCase();
   target.innerHTML="";
@@ -1509,15 +1622,19 @@ function renderAnalytics(){
   $("pPuzzleAccuracy").textContent=total?Math.round(tactics.correct/total*100)+"%":"0%";
   $("pGames").textContent=getArchive().length;
 }
-function saveProfile(){localStorage.setItem('caProfile',$('profileName').value);$('profileMsg').textContent='Подпись сохранена на этом устройстве.'}
-function exportData(){let data={stats:getStats(),profile:localStorage.getItem('caProfile')||'',tactics:readTacticProgress(),openings:readOpeningProgress(),customPuzzles:customPuzzles,archive:getArchive(),vision:JSON.parse(localStorage.getItem('caVisionStats')||'{"best":0,"sessions":0}')};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='chess-academy-progress.json';a.click();URL.revokeObjectURL(a.href)}
-function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.stats)localStorage.setItem('caStats',JSON.stringify(d.stats));if(d.profile)localStorage.setItem('caProfile',d.profile);if(d.tactics)localStorage.setItem('caTacticProgress',JSON.stringify(d.tactics));if(d.openings)localStorage.setItem('caOpeningProgress',JSON.stringify(d.openings));if(d.customPuzzles){customPuzzles=d.customPuzzles;persistCustomPuzzles();initPuzzleThemes();renderCustomPuzzleList();}if(d.archive)localStorage.setItem('caGameArchive',JSON.stringify(d.archive));if(d.vision)localStorage.setItem('caVisionStats',JSON.stringify(d.vision));renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics();alert('Прогресс импортирован.')}catch(err){alert('Файл не распознан.')}};r.readAsText(f)}
+function saveProfile(){
+  localStorage.setItem("caProfile",$("profileName").value.trim());
+  $("profileMsg").textContent="Профиль сохранён на этом устройстве.";
+  renderPersonalCabinet();
+}
+function exportData(){let data={stats:getStats(),profile:localStorage.getItem('caProfile')||'',lessonNotes:getLessonNotes(),tactics:readTacticProgress(),openings:readOpeningProgress(),customPuzzles:customPuzzles,archive:getArchive(),vision:JSON.parse(localStorage.getItem('caVisionStats')||'{"best":0,"sessions":0}')};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='chess-academy-progress.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.stats)localStorage.setItem('caStats',JSON.stringify(d.stats));if(d.profile)localStorage.setItem('caProfile',d.profile);if(d.lessonNotes)localStorage.setItem('caLessonNotes',JSON.stringify(d.lessonNotes));if(d.tactics)localStorage.setItem('caTacticProgress',JSON.stringify(d.tactics));if(d.openings)localStorage.setItem('caOpeningProgress',JSON.stringify(d.openings));if(d.customPuzzles){customPuzzles=d.customPuzzles;persistCustomPuzzles();initPuzzleThemes();renderCustomPuzzleList();}if(d.archive)localStorage.setItem('caGameArchive',JSON.stringify(d.archive));if(d.vision)localStorage.setItem('caVisionStats',JSON.stringify(d.vision));renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics();renderPersonalCabinet();alert('Прогресс импортирован.')}catch(err){alert('Файл не распознан.')}};r.readAsText(f)}
 function botMode(){return $('mode').value==='bot'}
 
 Object.assign(window, {
   show, newGame, openLesson, completeLesson, nextPuzzle, hintPuzzle, resetTacticPuzzle, createCustomPuzzle, deleteCustomPuzzle, setPuzzleMode, setPuzzleTheme, startPuzzleRush, stopPuzzleRush,
   undo, resetGame, flipBoard, copyPGN, completePromotion, cancelPromotion, checkStockfish, analyzePGNwithEngine, loadEngineReviewPosition,
-  loadOpening, startOpeningQuiz, nextOpeningQuiz, answerOpeningQuiz, closeOpeningQuiz, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, loadCustomFen, copyCurrentFEN, loadEndgame, startVisionTrainer, stopVisionTrainer, visionSquareClick, loadArchivedGame, copyArchivePGN, renderArchive, renderAchievements, renderAnalytics, saveProfile, exportData, importData
+  loadOpening, startOpeningQuiz, nextOpeningQuiz, answerOpeningQuiz, closeOpeningQuiz, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, loadCustomFen, copyCurrentFEN, loadEndgame, startVisionTrainer, stopVisionTrainer, visionSquareClick, loadArchivedGame, copyArchivePGN, renderArchive, renderAchievements, renderAnalytics, saveProfile, exportData, importData, checkLessonAnswer, saveLessonNote, saveCabinetNote, deleteLessonNote, renderPersonalCabinet
 });
 async function loadChessLibrary() {
   try {
