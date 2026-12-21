@@ -282,7 +282,7 @@ let Chess = null;
 let game=null,selected=null,flipped=false,history=[],botThinking=false,pendingPromotion=null;
 let lastAnalyzedPGN="", correctedPGN="";
 let stockfishWorker=null,stockfishLoading=null,stockfishBlobUrl=null,engineWaiters=[],engineLineListeners=[],lastEngineReviewPositions=[];let gameSaved=false;
-let activeVariant="standard",variantWinner=null,variantEndReason="",threeCheckCount={w:0,b:0},variantHistory=[];
+let activeVariant="standard",variantWinner=null,variantEndReason="",threeCheckCount={w:0,b:0},variantHistory=[];let archiveViewing=false,archiveResultLabel="";
 let clockInterval=null,clockEnabled=false,clockMs={w:0,b:0},clockIncrementMs=0,clockActiveColor="w",clockLastTick=0,clockHistory=[],currentTimeControl="off";
 
 const endgamePositions=[
@@ -455,17 +455,19 @@ function renderBoard(){
     }
   }
   let turn=game.turn()==="w"?"Белые":"Чёрные";
-  let status=variantWinner
-    ? (variantWinner==="w"?"Белые":"Чёрные")+" победили. "+variantEndReason
-    : game.isCheckmate()?"Мат! "+(game.turn()==="w"?"Чёрные":"Белые")+" победили."
-    : game.isDraw()?"Ничья."
-    : turn+" ходят"+(game.isCheck()?" · Шах!":"");
+  let status=archiveViewing
+    ? "Архив партии · "+archiveResultLabel
+    : variantWinner
+      ? (variantWinner==="w"?"Белые":"Чёрные")+" победили. "+variantEndReason
+      : game.isCheckmate()?"Мат! "+(game.turn()==="w"?"Чёрные":"Белые")+" победили."
+      : game.isDraw()?"Ничья."
+      : turn+" ходят"+(game.isCheck()?" · Шах!":"");
   if(activeVariant==="threecheck"&&!variantWinner&&!game.isGameOver())status+=" · Три шаха: "+threeCheckCount.w+"/3 — "+threeCheckCount.b+"/3";
   $("gameStatus").textContent=status;
   $("moves").textContent=game.history().length?game.history().reduce((a,m,i)=>a+(i%2===0?Math.floor(i/2+1)+". ":"")+m+" ",""):"Партия ещё не началась.";
   renderClock();
 }
-function squareClick(sq){if(!game||game.isGameOver()||variantWinner||botThinking||pendingPromotion)return;let p=game.get(sq);if(selected){let moving=game.get(selected);if(moving&&moving.type==='p'&&(sq[1]==='8'||sq[1]==='1')&&game.moves({square:selected,verbose:true}).some(m=>m.to===sq)){pendingPromotion={from:selected,to:sq};let side=game.turn();let types=['q','r','b','n'];$('promotionModal').querySelectorAll('.promotion-options button').forEach((btn,i)=>{btn.textContent=glyph[side][types[i]];btn.style.color=side==='w'?'#fffaf0':'#191714'});$('promotionModal').classList.add('open');$('promotionModal').querySelector('.promotion-options button').focus();return}let move;try{move=game.move({from:selected,to:sq})}catch(e){}if(move){afterPlayerMove();return}if(p&&p.color===game.turn()){selected=sq}else selected=null}else if(p&&p.color===game.turn())selected=sq;renderBoard()}
+function squareClick(sq){if(!game||game.isGameOver()||variantWinner||archiveViewing||botThinking||pendingPromotion)return;let p=game.get(sq);if(selected){let moving=game.get(selected);if(moving&&moving.type==='p'&&(sq[1]==='8'||sq[1]==='1')&&game.moves({square:selected,verbose:true}).some(m=>m.to===sq)){pendingPromotion={from:selected,to:sq};let side=game.turn();let types=['q','r','b','n'];$('promotionModal').querySelectorAll('.promotion-options button').forEach((btn,i)=>{btn.textContent=glyph[side][types[i]];btn.style.color=side==='w'?'#fffaf0':'#191714'});$('promotionModal').classList.add('open');$('promotionModal').querySelector('.promotion-options button').focus();return}let move;try{move=game.move({from:selected,to:sq})}catch(e){}if(move){afterPlayerMove();return}if(p&&p.color===game.turn()){selected=sq}else selected=null}else if(p&&p.color===game.turn())selected=sq;renderBoard()}
 function completePromotion(piece){if(!pendingPromotion||!game)return;let move;try{move=game.move({from:pendingPromotion.from,to:pendingPromotion.to,promotion:piece})}catch(e){}pendingPromotion=null;$('promotionModal').classList.remove('open');if(move){afterPlayerMove()}else{selected=null;renderBoard()}}
 function cancelPromotion(){pendingPromotion=null;$('promotionModal').classList.remove('open');selected=null;renderBoard()}
 function afterPlayerMove(){
@@ -576,7 +578,7 @@ function randomLegalBotMove(targetGame){
   return targetGame.move({from:choice.from,to:choice.to,promotion:choice.promotion||"q"});
 }
 async function botMove(){
-  if(!game||game.isGameOver()||variantWinner||botThinking)return;
+  if(!game||game.isGameOver()||variantWinner||archiveViewing||botThinking)return;
   const activeGame=game,fen=activeGame.fen();botThinking=true;
   $("engineStatus").textContent="Stockfish думает...";
   try{
@@ -602,7 +604,7 @@ async function botMove(){
 }
 function finishGame(){
   if(!game||gameSaved)return;
-  stopGameClock();gameSaved=true;
+  stopGameClock();gameSaved=true;archiveViewing=false;archiveResultLabel="";
   const s=getStats();s.games++;setStats(s);
   let result="1/2-1/2";
   if(variantWinner)result=variantWinner==="w"?"1-0":"0-1";
@@ -618,12 +620,12 @@ function finishGame(){
     game.header("Variant",activeVariant==="threecheck"?"Three-check":activeVariant==="koth"?"King of the Hill":"Standard");
     if(clockEnabled)game.header("TimeControl",currentTimeControl);
     const pgn=game.pgn({maxWidth:80,newline:"\n"});
-    archive.unshift({id:Date.now(),date:now.toLocaleString("ru-RU"),result,variant:activeVariant,timeControl:currentTimeControl,moves:game.history().length,pgn});
+    archive.unshift({id:Date.now(),date:now.toLocaleString("ru-RU"),result,variant:activeVariant,timeControl:currentTimeControl,endReason:variantEndReason||(game.isCheckmate()?"Мат":game.isDraw()?"Ничья":"Партия завершена"),checks:{...threeCheckCount},moves:game.history().length,pgn});
     localStorage.setItem("caGameArchive",JSON.stringify(archive.slice(0,50)));
   }catch(error){console.warn("Could not save game archive entry",error);}
   renderArchive();renderAchievements();renderAnalytics();
 }
-function resetGame(){if(typeof Chess==='undefined')return;pendingPromotion=null;gameSaved=false;botThinking=false;$('promotionModal').classList.remove('open');game=new Chess();selected=null;history=[];configureGameSession(true);renderBoard()}
+function resetGame(){if(typeof Chess==='undefined')return;pendingPromotion=null;gameSaved=false;archiveViewing=false;archiveResultLabel="";botThinking=false;$('promotionModal').classList.remove('open');game=new Chess();selected=null;history=[];configureGameSession(true);renderBoard()}
 function newGame(){resetGame();show('play')}
 function undo(){
   if(!game||!game.history().length)return;
@@ -1271,7 +1273,7 @@ async function analyzePGNwithEngine(){
 }
 function loadEngineReviewPosition(fen){
   try{
-    game=new Chess(fen);gameSaved=false;selected=null;pendingPromotion=null;history=[];botThinking=false;configureGameSession(false);show("play");renderBoard();
+    game=new Chess(fen);gameSaved=false;archiveViewing=false;archiveResultLabel="";selected=null;pendingPromotion=null;history=[];botThinking=false;configureGameSession(false);show("play");renderBoard();
     $("engineStatus").textContent="Открыта позиция из компьютерного разбора.";
   }catch(error){alert("Не удалось открыть позицию: "+(error.message||error));}
 }
@@ -1287,7 +1289,7 @@ function loadAnalyzedPGNToBoard(){
     const loaded=new Chess();
     loaded.loadPgn(lastAnalyzedPGN);
     game=loaded;
-    gameSaved=false;
+    gameSaved=false;archiveViewing=false;archiveResultLabel="";
     history=[];
     selected=null;
     pendingPromotion=null;
@@ -1304,7 +1306,7 @@ function loadCustomFen(){
   if(!fen){$("fenFeedback").textContent="Вставь FEN перед загрузкой.";return;}
   try{
     const next=new Chess(fen);
-    game=next;gameSaved=false;selected=null;pendingPromotion=null;history=[];botThinking=false;
+    game=next;gameSaved=false;archiveViewing=false;archiveResultLabel="";selected=null;pendingPromotion=null;history=[];botThinking=false;
     $("mode").value="bot";configureGameSession(true);show("play");renderBoard();
     $("engineStatus").textContent="Позиция загружена. Противник: Stockfish.";
     $("fenFeedback").textContent="FEN корректен. Позиция открыта на игровой доске.";
@@ -1322,7 +1324,7 @@ function copyCurrentFEN(){
 function loadEndgame(index){
   const item=endgamePositions[index];if(!item)return;
   try{
-    game=new Chess(item.fen);gameSaved=false;selected=null;pendingPromotion=null;history=[];botThinking=false;
+    game=new Chess(item.fen);gameSaved=false;archiveViewing=false;archiveResultLabel="";selected=null;pendingPromotion=null;history=[];botThinking=false;
     $("mode").value="bot";configureGameSession(true);show("play");renderBoard();
     $("engineStatus").textContent="Эндшпильная тренировка: "+item.goal;
   }catch(error){alert("Не удалось загрузить эндшпиль: "+(error.message||error));}
@@ -1392,8 +1394,18 @@ function loadArchivedGame(id){
   const item=getArchive().find(entry=>entry.id===id);if(!item)return;
   try{
     const loaded=new Chess();loaded.loadPgn(item.pgn);
-    game=loaded;gameSaved=false;history=[];selected=null;pendingPromotion=null;botThinking=false;configureGameSession(false);show("play");renderBoard();
-    $("engineStatus").textContent="Партия загружена из архива.";
+    stopGameClock();game=loaded;gameSaved=true;archiveViewing=true;
+    archiveResultLabel=item.result+" · "+(item.endReason||"партия завершена");
+    activeVariant=item.variant||"standard";
+    variantWinner=item.result==="1-0"?"w":item.result==="0-1"?"b":null;
+    variantEndReason=item.endReason||"Партия завершена.";
+    threeCheckCount=item.checks||{w:0,b:0};
+    clockEnabled=false;clockMs={w:0,b:0};clockIncrementMs=0;clockHistory=[];variantHistory=[];
+    history=[];selected=null;pendingPromotion=null;botThinking=false;renderClock();
+    if($("variantMode"))$("variantMode").value=activeVariant;
+    if($("timeControl"))$("timeControl").value="off";
+    show("play");renderBoard();
+    $("engineStatus").textContent="Архивный просмотр. Ходы заблокированы; используй «Назад» для просмотра предыдущих позиций.";
   }catch(error){alert("Не удалось открыть партию из архива: "+(error.message||error));}
 }
 function renderArchive(){
