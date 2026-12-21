@@ -34,6 +34,10 @@
 .lesson-choice.wrong{border-color:#bd6d61;background:#3a2824}
 .lesson-challenge{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
 .lesson-level{font:11px Arial;letter-spacing:1px;color:var(--gold)}
+.vision-board{width:min(100%,390px);margin:10px auto 0}
+.vision-board .sq{font-size:clamp(10px,2vw,17px)}
+.vision-board .sq.vision-correct{box-shadow:inset 0 0 0 5px #75946d}
+@media(max-width:600px){.vision-board{width:min(100%,340px)}}
 @media(max-width:600px){.lesson-filter-row{flex-direction:column}.lesson-card{align-items:flex-start;flex-direction:column}}
 .puzzle-mode-card{margin-bottom:14px}
 .puzzle-mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}
@@ -48,7 +52,7 @@
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="logo">♞</div><div><h1>CHESS ACADEMY</h1><div class="sub">PERSONAL CHESS TRAINING</div></div></div><span class="pill">РУССКАЯ ВЕРСИЯ · v1.3</span></header>
 <nav class="nav" id="nav">
-<button class="active" data-view="home">Главная</button><button data-view="play">Играть</button><button data-view="lessons">Уроки</button><button data-view="puzzles">Задачи</button><button data-view="openings">Дебюты</button><button data-view="analysis">Анализ PGN</button><button data-view="progress">Прогресс</button><button data-view="account">Аккаунт</button>
+<button class="active" data-view="home">Главная</button><button data-view="play">Играть</button><button data-view="lessons">Уроки</button><button data-view="puzzles">Задачи</button><button data-view="openings">Дебюты</button><button data-view="practice">Практика</button><button data-view="analysis">Анализ PGN</button><button data-view="progress">Прогресс</button><button data-view="account">Аккаунт</button>
 </nav>
 <section class="view active" id="home"><div class="hero"><div class="eyebrow">ТВОЙ ПУТЬ К ТУРНИРАМ</div><h2>Думай глубже. Играй сильнее.</h2><p class="muted">Персональная шахматная академия: тренировки, тактика, дебютный репертуар и разбор партий.</p><button class="primary" onclick="show('play')">Начать тренировку →</button></div><div class="cards">
 <div class="card"><div class="eyebrow">ОБУЧЕНИЕ</div><div class="num" id="lessonCount">0</div><h3>Уроков пройдено</h3><div class="bar"><span id="lessonBar"></span></div></div>
@@ -136,6 +140,41 @@
 </div>
 </section>
 <section class="view" id="openings"><h2 class="section-title">Дебютная библиотека</h2><div class="cards" id="openingCards"></div></section>
+<section class="view" id="practice">
+<h2 class="section-title">Практика</h2>
+<p class="muted">Тренируй реальные позиции: эндшпили против Stockfish, собственные позиции по FEN и зрение шахматной доски.</p>
+<div class="cards">
+  <div class="card">
+    <span class="pill">СОБСТВЕННАЯ ПОЗИЦИЯ</span>
+    <h3>Загрузить FEN</h3>
+    <p class="muted">Вставь FEN из своей партии или анализа, чтобы продолжить игру из нужной позиции.</p>
+    <textarea id="customFenInput" placeholder="Например: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"></textarea>
+    <p id="fenFeedback" class="status">Ожидаю FEN.</p>
+    <div class="controls"><button class="primary" onclick="loadCustomFen()">Открыть на доске</button><button onclick="copyCurrentFEN()">Скопировать текущий FEN</button></div>
+  </div>
+  <div class="card">
+    <span class="pill">ЭНДШПИЛЬНЫЕ ТРЕНИРОВКИ</span>
+    <h3>Практика против компьютера</h3>
+    <p class="muted">Выбери типовую позицию и попробуй реализовать преимущество или удержать ничью против Stockfish.</p>
+    <div class="lesson-list">
+      <button onclick="loadEndgame(0)">Король и пешка против короля</button>
+      <button onclick="loadEndgame(1)">Мат королём и ладьёй</button>
+      <button onclick="loadEndgame(2)">Мат королём и ферзём</button>
+      <button onclick="loadEndgame(3)">Ладейное окончание</button>
+    </div>
+  </div>
+  <div class="card">
+    <span class="pill">ТРЕНАЖЁР ЗРЕНИЯ</span>
+    <h3>Запомни координаты доски</h3>
+    <p class="muted">За 60 секунд находи поля по обозначениям. Тренируй ориентацию на доске и скорость распознавания координат.</p>
+    <div class="controls"><button class="primary" onclick="startVisionTrainer()">Начать · 60 секунд</button><button onclick="stopVisionTrainer()">Остановить</button></div>
+    <p class="status" id="visionPrompt">Нажми «Начать», чтобы получить первое поле.</p>
+    <p class="muted" id="visionResult">Результат: 0 правильных ответов.</p>
+    <div class="bar"><span id="visionProgress" style="width:0%"></span></div>
+    <div class="board vision-board" id="visionBoard" aria-label="Тренажёр координат шахматной доски"></div>
+  </div>
+</div>
+</section>
 <section class="view" id="analysis"><h2 class="section-title">Анализ партии (PGN)</h2><div class="card"><p class="muted">Вставь PGN своей партии. Академия проверит запись и может пройти каждый ход через Stockfish: сравнить ход с лучшим вариантом и выделить неточности, ошибки и зевки.</p><textarea id="pgnInput" placeholder='[Event "Casual game"]&#10;1. e4 e5 2. Nf3 Nc6 3. Bc4'></textarea><div class="controls"><button class="primary" onclick="analyzePGN()">Проверить PGN</button><button onclick="document.getElementById('pgnInput').value='';document.getElementById('analysisResult').textContent='Ожидаю PGN.';document.getElementById('analysisActions').style.display='none';document.getElementById('engineAnalysisResult').textContent='';">Очистить</button></div><div id="analysisResult" class="status" style="margin-top:12px">Ожидаю PGN.</div><div id="analysisActions" class="controls" style="display:none"><button class="primary" onclick="loadAnalyzedPGNToBoard()">Открыть партию на доске</button><button id="fixResultButton" onclick="fixPGNResult()">Исправить результат в PGN</button></div></div><div class="card" style="margin-top:14px"><h3>Компьютерный разбор</h3><p class="muted">Stockfish анализирует каждую позицию последовательно. Чем длиннее партия, тем больше времени займёт разбор. Движок загружается отдельно при первом запуске.</p><div class="controls"><button class="primary" id="engineAnalysisButton" onclick="analyzePGNwithEngine()">Анализировать через Stockfish</button></div><div id="engineAnalysisResult" class="status" style="margin-top:12px">Готов к анализу.</div></div></section>
 <section class="view" id="progress"><h2 class="section-title">Мой прогресс</h2><div class="cards"><div class="card"><div class="num" id="pLessons">0</div>Уроков пройдено</div><div class="card"><div class="num" id="pPuzzles">0</div>Задач решено</div><div class="card"><div class="num" id="pGames">0</div>Партий начато</div></div><div class="card" style="margin-top:14px"><h3>Данные обучения</h3><p class="muted">На этом этапе прогресс хранится в браузере на текущем устройстве. Для синхронизации нужен сервер и учётная запись.</p><button onclick="exportData()">Экспортировать прогресс</button><button onclick="document.getElementById('importFile').click()">Импортировать прогресс</button><input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)"></div></section>
 <section class="view" id="account"><h2 class="section-title">Аккаунт и синхронизация</h2><div class="card"><span class="pill">ПОДГОТОВКА К ПУБЛИЧНОМУ ЗАПУСКУ</span><h3>Личный профиль</h3><p class="muted">Сейчас регистрация не подключена. Сайт работает как локальный прототип. Для настоящего аккаунта, входа по паролю и синхронизации между телефоном и компьютером потребуется backend, база данных и безопасная авторизация.</p><label>Имя профиля (локальная подпись)</label><input id="profileName" class="field" placeholder="Например, Chess Student"><button onclick="saveProfile()">Сохранить подпись</button><p id="profileMsg" class="muted"></p></div><div class="card" style="margin-top:12px"><h3>План публикации</h3><ol><li>Завершить шахматную логику и интерфейс.</li><li>Подключить Stockfish WebAssembly.</li><li>Добавить серверную авторизацию и базу данных.</li><li>Развернуть сайт на HTTPS-хостинге и настроить PWA.</li></ol></div></section>
@@ -157,6 +196,14 @@ let Chess = null;
 let game=null,selected=null,flipped=false,history=[],botThinking=false,pendingPromotion=null;
 let lastAnalyzedPGN="", correctedPGN="";
 let stockfishWorker=null,stockfishLoading=null,stockfishBlobUrl=null,engineWaiters=[],engineLineListeners=[],lastEngineReviewPositions=[];
+const endgamePositions=[
+  {name:"Король и пешка против короля",fen:"8/8/4k3/8/4K3/8/4P3/8 w - - 0 1",goal:"Проведи пешку e2 в ферзи, используя помощь короля."},
+  {name:"Мат королём и ладьёй",fen:"k7/8/2K5/8/8/8/8/R7 w - - 0 1",goal:"Используй короля и ладью, чтобы поставить мат одинокому королю."},
+  {name:"Мат королём и ферзём",fen:"k7/8/2K5/8/8/8/8/Q7 w - - 0 1",goal:"Оттесни короля к краю и поставь мат ферзём."},
+  {name:"Ладейное окончание",fen:"8/5pk1/6p1/8/5P2/6P1/5K2/4R3 w - - 0 1",goal:"Активизируй короля и ладью, оцени проходные пешки."}
+];
+let visionRunning=false,visionTimer=null,visionSeconds=60,visionScore=0,visionTarget="",visionAttempts=0;
+
 const glyph={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
 const lessons=[
   {title:"Развитие фигур",level:"Начальный",course:"Фундамент дебюта",text:"В начале партии выводи лёгкие фигуры на активные поля. Старайся не ходить одной фигурой несколько раз без необходимости. Ранний вывод ферзя часто позволяет сопернику развивать фигуры с темпом.",question:"Какие фигуры обычно стоит развивать раньше всего?",answers:["Коней и слонов","Ферзя и ладьи","Только пешки на фланге"],correct:0,explain:"Кони и слоны быстро включаются в игру. После их развития обычно проще обеспечить безопасность короля и соединить ладьи."},
@@ -871,6 +918,94 @@ function loadAnalyzedPGNToBoard(){
     alert('Не удалось загрузить разобранную партию на доску: '+(e&&e.message?e.message:'ошибка PGN'));
   }
 }
+function loadCustomFen(){
+  const fen=$("customFenInput").value.trim();
+  if(!fen){$("fenFeedback").textContent="Вставь FEN перед загрузкой.";return;}
+  try{
+    const next=new Chess(fen);
+    game=next;selected=null;pendingPromotion=null;history=[];botThinking=false;
+    $("mode").value="bot";show("play");renderBoard();
+    $("engineStatus").textContent="Позиция загружена. Противник: Stockfish.";
+    $("fenFeedback").textContent="FEN корректен. Позиция открыта на игровой доске.";
+  }catch(error){
+    $("fenFeedback").textContent="FEN некорректен: "+(error.message||"проверь формат и расположение королей");
+  }
+}
+function copyCurrentFEN(){
+  if(!game)return;
+  const fen=game.fen();
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(fen).then(()=>$("fenFeedback").textContent="FEN скопирован.").catch(()=>$("fenFeedback").textContent=fen);
+  }else $("fenFeedback").textContent=fen;
+}
+function loadEndgame(index){
+  const item=endgamePositions[index];if(!item)return;
+  try{
+    game=new Chess(item.fen);selected=null;pendingPromotion=null;history=[];botThinking=false;
+    $("mode").value="bot";show("play");renderBoard();
+    $("engineStatus").textContent="Эндшпильная тренировка: "+item.goal;
+  }catch(error){alert("Не удалось загрузить эндшпиль: "+(error.message||error));}
+}
+function startVisionTrainer(){
+  stopVisionTrainer();
+  visionRunning=true;visionSeconds=60;visionScore=0;visionAttempts=0;
+  pickVisionSquare();updateVisionStats();
+  visionTimer=setInterval(()=>{
+    visionSeconds=Math.max(0,visionSeconds-1);updateVisionStats();
+    if(visionSeconds===0)stopVisionTrainer(true);
+  },1000);
+}
+function pickVisionSquare(){
+  const files="abcdefgh",file=Math.floor(Math.random()*8),rank=Math.floor(Math.random()*8)+1;
+  visionTarget=files[file]+rank;
+  $("visionPrompt").textContent="Найди поле "+visionTarget+" · Осталось "+visionSeconds+" сек.";
+  renderVisionBoard();
+}
+function renderVisionBoard(){
+  const board=$("visionBoard");if(!board)return;board.innerHTML="";
+  const files="abcdefgh";
+  for(let row=0;row<8;row++)for(let file=0;file<8;file++){
+    const rank=8-row,square=files[file]+rank,button=document.createElement("button");
+    button.type="button";button.className="sq "+((row+file)%2?"dark":"light");
+    button.textContent="";
+    if(file===0){const c=document.createElement("span");c.className="coord";c.textContent=rank;button.append(c);}
+    if(row===7){const c=document.createElement("span");c.className="coord file";c.textContent=files[file];button.append(c);}
+    button.setAttribute("aria-label",square);
+    button.onclick=()=>visionSquareClick(square);
+    board.append(button);
+  }
+}
+function visionSquareClick(square){
+  if(!visionRunning)return;
+  visionAttempts++;
+  if(square===visionTarget){
+    visionScore++;
+    $("visionPrompt").textContent="Верно! "+square+" · Следующее поле…";
+    updateVisionStats();
+    setTimeout(()=>{if(visionRunning)pickVisionSquare();},250);
+  }else{
+    $("visionPrompt").textContent="Это "+square+". Ищи поле "+visionTarget+".";
+    updateVisionStats();
+  }
+}
+function updateVisionStats(){
+  $("visionResult").textContent="Правильные ответы: "+visionScore+" · Попытки: "+visionAttempts+" · Время: "+visionSeconds+" сек.";
+  $("visionProgress").style.width=((60-visionSeconds)/60*100)+"%";
+  if(visionRunning)$("visionPrompt").textContent="Найди поле "+visionTarget+" · Осталось "+visionSeconds+" сек.";
+}
+function stopVisionTrainer(finished=false){
+  if(visionTimer!==null){clearInterval(visionTimer);visionTimer=null;}
+  const wasRunning=visionRunning;visionRunning=false;
+  if(finished&&wasRunning){
+    try{
+      const data=JSON.parse(localStorage.getItem("caVisionStats")||'{"best":0,"sessions":0}');
+      data.best=Math.max(data.best||0,visionScore);data.sessions=(data.sessions||0)+1;
+      localStorage.setItem("caVisionStats",JSON.stringify(data));
+    }catch(error){}
+    $("visionPrompt").textContent="Время вышло! Результат: "+visionScore+" правильных ответов за минуту.";
+  }else if(wasRunning)$("visionPrompt").textContent="Тренировка остановлена. Результат: "+visionScore+".";
+  updateVisionStats();
+}
 function saveProfile(){localStorage.setItem('caProfile',$('profileName').value);$('profileMsg').textContent='Подпись сохранена на этом устройстве.'}
 function exportData(){let data={stats:getStats(),profile:localStorage.getItem('caProfile')||'',tactics:readTacticProgress()};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='chess-academy-progress.json';a.click();URL.revokeObjectURL(a.href)}
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.stats)localStorage.setItem('caStats',JSON.stringify(d.stats));if(d.profile)localStorage.setItem('caProfile',d.profile);if(d.tactics)localStorage.setItem('caTacticProgress',JSON.stringify(d.tactics));renderStats();renderTacticStats();alert('Прогресс импортирован.')}catch(err){alert('Файл не распознан.')}};r.readAsText(f)}
@@ -879,7 +1014,7 @@ function botMode(){return $('mode').value==='bot'}
 Object.assign(window, {
   show, newGame, openLesson, completeLesson, nextPuzzle, hintPuzzle, resetTacticPuzzle, setPuzzleMode, setPuzzleTheme, startPuzzleRush, stopPuzzleRush,
   undo, resetGame, flipBoard, copyPGN, completePromotion, cancelPromotion, checkStockfish, analyzePGNwithEngine, loadEngineReviewPosition,
-  loadOpening, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, saveProfile, exportData, importData
+  loadOpening, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, loadCustomFen, copyCurrentFEN, loadEndgame, startVisionTrainer, stopVisionTrainer, visionSquareClick, saveProfile, exportData, importData
 });
 async function loadChessLibrary() {
   try {
