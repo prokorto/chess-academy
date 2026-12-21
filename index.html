@@ -20,6 +20,21 @@
 .puzzle-controls{gap:8px}
 .puzzle-explanation{background:#302a21;border-left:3px solid var(--gold);padding:10px;border-radius:6px}
 .tactic-stats{font:12px Arial;margin-top:12px}
+.lesson-filters{margin-bottom:14px}
+.lesson-filter-row{display:flex;gap:10px;flex-wrap:wrap}
+.lesson-filter-row .field{flex:1;min-width:180px;margin:0}
+.lesson-path-progress{margin-top:12px}
+.lesson-path-progress small{display:block;margin-top:6px}
+.lesson-card{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.lesson-card-main{min-width:0}
+.lesson-card small{display:block;color:var(--muted)}
+.lesson-status{white-space:nowrap;font:11px Arial;color:var(--gold)}
+.lesson-choice{display:block;width:100%;text-align:left;margin:7px 0}
+.lesson-choice.correct{border-color:#75946d;background:#293628}
+.lesson-choice.wrong{border-color:#bd6d61;background:#3a2824}
+.lesson-challenge{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.lesson-level{font:11px Arial;letter-spacing:1px;color:var(--gold)}
+@media(max-width:600px){.lesson-filter-row{flex-direction:column}.lesson-card{align-items:flex-start;flex-direction:column}}
 .puzzle-mode-card{margin-bottom:14px}
 .puzzle-mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}
 .puzzle-mode{background:#302a21;border-color:#554937}
@@ -42,7 +57,28 @@
 <div class="card"><div class="eyebrow">ЦЕЛЬ</div><div class="num">♔</div><h3>Турнирная подготовка</h3><p class="muted">Системная работа над качеством решений.</p></div></div>
 <h2 class="section-title">Продолжить обучение</h2><div class="cards"><div class="card"><span class="pill">УРОК</span><h3>Активность фигур</h3><p class="muted">Как улучшать положение фигур и создавать угрозы.</p><button onclick="openLesson(1)">Открыть урок</button></div><div class="card"><span class="pill">ТАКТИКА</span><h3>Вилка конём</h3><p class="muted">Найди ход, который создаёт две угрозы одновременно.</p><button onclick="show('puzzles')">Решать задачи</button></div><div class="card"><span class="pill">ПРАКТИКА</span><h3>Партия против компьютера</h3><p class="muted">Играй белыми против простого встроенного бота.</p><button onclick="newGame()">Начать партию</button></div></div></section>
 <section class="view" id="play"><h2 class="section-title">Игровая доска</h2><div class="layout"><div><div class="board" id="board" aria-label="Шахматная доска"></div><div class="controls"><button onclick="undo()">↶ Назад</button><button onclick="resetGame()">↻ Новая партия</button><button onclick="flipBoard()">⇅ Перевернуть</button><button onclick="copyPGN()">Копировать PGN</button></div></div><div class="side"><div class="status" id="gameStatus">Ход белых</div><div class="card"><h3>Режим игры</h3><select class="field" id="mode"><option value="two">Игра вдвоём на одном устройстве</option><option value="bot">Против компьютера (базовый бот)</option></select><p class="muted">Бот выбирает легальный ход из доступных. Это тренировочный соперник, не Stockfish и не полноценный шахматный ИИ.</p><button class="primary" onclick="newGame()">Новая партия</button></div><div class="card"><h3>Ходы</h3><div class="moves" id="moves">Партия ещё не началась.</div></div><div class="notice">Правила ходов проверяются библиотекой chess.js при подключении к интернету. Включены рокировка, взятие на проходе, превращение пешки, шах, мат и пат.</div></div></div></section>
-<section class="view" id="lessons"><h2 class="section-title">Учебная программа</h2><p class="muted">Курс рассчитан на игрока, который уже знает правила и хочет готовиться к турнирам.</p><div class="lesson-list" id="lessonList"></div><div class="card" id="lessonPanel" style="margin-top:14px"><h3>Выбери урок</h3><p class="muted">В каждом занятии будут теория, демонстрационная позиция и практическая проверка.</p></div></section>
+<section class="view" id="lessons">
+<h2 class="section-title">Академия · учебный путь</h2>
+<p class="muted">Четыре уровня обучения: от основ до турнирной подготовки. В каждом уроке есть объяснение и контрольный вопрос.</p>
+<div class="card lesson-filters">
+  <div class="lesson-filter-row">
+    <select id="lessonLevelFilter" class="field" onchange="renderLessons()">
+      <option value="all">Все уровни</option>
+      <option value="Начальный">Начальный</option>
+      <option value="Средний" selected>Средний</option>
+      <option value="Продвинутый">Продвинутый</option>
+      <option value="Турнирный">Турнирный</option>
+    </select>
+    <input id="lessonSearch" class="field" placeholder="Поиск по урокам..." oninput="renderLessons()">
+  </div>
+  <div class="lesson-path-progress"><div class="bar"><span id="lessonPathBar"></span></div><small id="lessonPathText" class="muted"></small></div>
+</div>
+<div class="lesson-list" id="lessonList"></div>
+<div class="card" id="lessonPanel" style="margin-top:14px">
+  <h3>Выбери урок</h3>
+  <p class="muted">Прочитай объяснение, ответь на вопрос и сохрани урок в своём прогрессе.</p>
+</div>
+</section>
 <section class="view" id="puzzles">
 <h2 class="section-title">Тактическая тренировка</h2>
 <div class="card puzzle-mode-card">
@@ -121,7 +157,25 @@ let Chess = null;
 let game=null,selected=null,flipped=false,history=[],botThinking=false,pendingPromotion=null;
 let lastAnalyzedPGN="", correctedPGN="";
 const glyph={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
-const lessons=[['Активность фигур','Развивай фигуры на активные поля, улучшай их координацию и избегай повторных ходов одной фигурой в дебюте.'],['Контроль центра','Центральные поля e4, d4, e5 и d5 дают фигурам больше возможностей. Контроль центра бывает пешечным и фигурным.'],['Безопасность короля','Своевременная рокировка, пешечное прикрытие и внимание к открытым линиям помогают снизить риск атаки.'],['Расчёт вариантов','Перед ходом ищи шахи, взятия и прямые угрозы обеих сторон. Сравнивай несколько кандидатных ходов.'],['Пешечные структуры','Изолированные, сдвоенные и отсталые пешки определяют долгосрочные планы.'],['Ладейные окончания','Активность ладьи, отсечённый король и проходная пешка часто важнее материального преимущества.']];
+const lessons=[
+  {title:"Развитие фигур",level:"Начальный",course:"Фундамент дебюта",text:"В начале партии выводи лёгкие фигуры на активные поля. Старайся не ходить одной фигурой несколько раз без необходимости. Ранний вывод ферзя часто позволяет сопернику развивать фигуры с темпом.",question:"Какие фигуры обычно стоит развивать раньше всего?",answers:["Коней и слонов","Ферзя и ладьи","Только пешки на фланге"],correct:0,explain:"Кони и слоны быстро включаются в игру. После их развития обычно проще обеспечить безопасность короля и соединить ладьи."},
+  {title:"Контроль центра",level:"Начальный",course:"Фундамент дебюта",text:"Центральные поля e4, d4, e5 и d5 особенно важны: фигуры с центральных полей контролируют больше направлений. Центр можно занимать пешками, контролировать фигурами или сочетать оба способа.",question:"Почему контроль центра полезен?",answers:["Он даёт фигурам больше пространства и маршрутов","Он автоматически выигрывает ферзя","Он запрещает сопернику рокировку"],correct:0,explain:"Центр помогает фигурам быстро переходить между флангами и создаёт пространство для манёвров."},
+  {title:"Безопасность короля",level:"Начальный",course:"Фундамент дебюта",text:"Рокировка обычно помогает убрать короля из центра и вывести ладью в игру. Перед рокировкой проверь, не атакованы ли поля короля и не ослабишь ли ты пешечное прикрытие.",question:"Какое главное практическое преимущество обычно даёт рокировка?",answers:["Помогает обезопасить короля и активировать ладью","Позволяет сразу начать атаку ферзём","Возвращает взятую пешку"],correct:0,explain:"Рокировка совмещает перемещение короля в более безопасное место с развитием ладьи."},
+  {title:"Шах, взятие и угроза",level:"Начальный",course:"Расчёт ходов",text:"Перед выбором хода проверяй шахи, взятия и прямые угрозы. Этот порядок помогает замечать тактические возможности и не пропускать простые ответы соперника.",question:"Какие ходы полезно проверять в первую очередь при расчёте?",answers:["Шахи, взятия и угрозы","Только ходы пешками","Только ходы ферзём"],correct:0,explain:"Шахи, взятия и угрозы часто ограничивают ответы соперника и позволяют сузить варианты для расчёта."},
+  {title:"Вилка и двойной удар",level:"Средний",course:"Тактические мотивы",text:"Вилка — это ход, после которого одна фигура одновременно нападает на две или больше целей. Часто вилку создаёт конь, потому что его ход трудно перекрыть.",question:"Как называется нападение одной фигурой сразу на две цели?",answers:["Связка","Вилка","Оппозиция"],correct:1,explain:"Вилка — разновидность двойного удара. Соперник не всегда может защитить обе цели одним ходом."},
+  {title:"Связка",level:"Средний",course:"Тактические мотивы",text:"При связке фигура ограничена атакой на более ценную фигуру или короля за ней. Абсолютная связка проходит по линии к королю: связанная фигура не может легально уйти, если откроет шах.",question:"Что отличает абсолютную связку?",answers:["За связанной фигурой находится король","Связанная фигура защищает пешку","Связка всегда выигрывает ферзя"],correct:0,explain:"Абсолютная связка связана с королём: ход такой фигуры открыл бы шах, поэтому он запрещён."},
+  {title:"Открытое нападение",level:"Средний",course:"Тактические мотивы",text:"Открытое нападение возникает, когда уход одной фигуры открывает линию другой фигуры и создаёт новую атаку. Особенно опасно, если открывшаяся фигура даёт шах.",question:"Что происходит при открытом нападении?",answers:["Уход фигуры открывает атаку другой фигуры","Король меняется местами с ладьёй","Пешка превращается без продвижения"],correct:0,explain:"Скрытая за первой фигурой ладья, слон или ферзь получает открытую линию атаки после её перемещения."},
+  {title:"План против изолированной пешки",level:"Средний",course:"Позиционная игра",text:"Изолированная пешка не имеет соседних пешек на соседних вертикалях. Она может давать пространство и активность, но часто становится целью в эндшпиле. Сторона с изолированной пешкой стремится к активности фигур и продвижению.",question:"Что обычно полезно стороне, играющей против изолированной пешки?",answers:["Блокировать её и атаковать как слабость","Менять все фигуры, не оценивая позицию","Всегда отдавать за неё ладью"],correct:0,explain:"Блокада ограничивает продвижение пешки, а давление на неё заставляет соперника тратить силы на защиту."},
+  {title:"Слабые поля и форпост",level:"Средний",course:"Позиционная игра",text:"Слабое поле трудно защитить пешкой. Форпост — сильное поле, часто в центре, где фигура (обычно конь) надёжно закрепляется и мешает сопернику.",question:"Какая фигура часто особенно эффективна на центральном форпосте?",answers:["Конь","Король в дебюте","Пешка на исходной горизонтали"],correct:0,explain:"Конь с форпоста контролирует множество полей и его трудно вытеснить без пешечных слабостей."},
+  {title:"Активность ладьи",level:"Средний",course:"Эндшпиль",text:"В ладейных окончаниях активная ладья часто важнее пассивной защиты пешек. Ищи открытые линии, возможность шаховать короля с тыла и поддерживать проходную пешку.",question:"Какой принцип часто важнее в ладейном окончании?",answers:["Активность ладьи","Спрятать ладью за собственными пешками","Не пускать короля в центр"],correct:0,explain:"Активная ладья создаёт шахи, атакует пешки и поддерживает собственные проходные."},
+  {title:"Король в эндшпиле",level:"Средний",course:"Эндшпиль",text:"Когда ферзи и большая часть фигур разменяны, король становится активной фигурой. Часто его нужно вести в центр и использовать для поддержки пешек.",question:"Где король обычно должен стать активнее в эндшпиле?",answers:["Ближе к центру и ключевым пешкам","На краю доски за пешками","На исходном поле до конца партии"],correct:0,explain:"Централизованный король поддерживает проходные пешки, атакует слабости и помогает остановить пешки соперника."},
+  {title:"Правило квадрата",level:"Средний",course:"Эндшпиль",text:"Правило квадрата помогает быстро оценить, успеет ли король догнать проходную пешку. Мысленно построй квадрат от пешки до поля превращения; если король соперника может войти в квадрат своим ходом, он обычно успевает её остановить.",question:"Для чего используется правило квадрата?",answers:["Чтобы оценить, догонит ли король проходную пешку","Чтобы определить возможность рокировки","Чтобы посчитать ценность слона"],correct:0,explain:"Правило квадрата — быстрый способ оценить гонку пешки и короля без полного расчёта вариантов."},
+  {title:"Оппозиция",level:"Продвинутый",course:"Точные эндшпили",text:"В пешечных окончаниях оппозиция помогает получить доступ короля к ключевым полям. Короли стоят на одной линии с нечётным числом полей между ними, и очередь хода часто определяет, кто уступит дорогу.",question:"Что часто решает борьбу за оппозицию?",answers:["Очередь хода и расстояние между королями","Количество ходов ферзём в дебюте","Цвет полей у слона"],correct:0,explain:"Правильная оппозиция заставляет короля соперника уступить ключевые поля и позволяет проникнуть королём вперёд."},
+  {title:"Преимущество двух слонов",level:"Продвинутый",course:"Стратегия",text:"Два слона могут быть особенно сильны в открытых позициях, где диагонали свободны. В закрытой структуре их дальнобойность часто ограничена пешечными цепями.",question:"Когда пара слонов обычно наиболее эффективна?",answers:["В открытой позиции с диагоналями","В полностью закрытой позиции без диагоналей","Только в окончании с одним королём"],correct:0,explain:"Открытые диагонали позволяют обоим слонам одновременно давить на разные участки доски."},
+  {title:"Профилактика",level:"Продвинутый",course:"Стратегия",text:"Профилактический ход ограничивает план соперника до того, как угроза станет непосредственной. Сначала определи, чего хочет соперник, затем найди ход, который уменьшит его возможности.",question:"С чего начинается профилактическое мышление?",answers:["С оценки плана соперника","С поиска случайного шаха","С обмена самой активной фигурой"],correct:0,explain:"Сильный профилактический ход учитывает идею соперника и заранее затрудняет её выполнение."},
+  {title:"Расчёт форсированных вариантов",level:"Продвинутый",course:"Расчёт вариантов",text:"В форсированных вариантах рассчитывай не только свой первый ход, но и лучшие ответы соперника. Ветви, где у соперника есть несколько сильных ответов, требуют особого внимания.",question:"Какой ответ соперника следует учитывать в первую очередь?",answers:["Самый сильный и наиболее форсированный ответ","Только тот, который выглядит слабым","Любой случайный ход"],correct:0,explain:"Вариант считается надёжным только после проверки наиболее сильных ответов соперника."},
+  {title:"Подготовка к турниру",level:"Турнирный",course:"Турнирная практика",text:"Перед турниром повтори дебютные планы, основные эндшпили и типичные ошибки из собственных партий. Во время игры контролируй время и оставляй запас для критических решений.",question:"Что полезнее всего повторить перед турниром?",answers:["Свой дебютный репертуар, типичные ошибки и ключевые эндшпили","Только случайные ловушки","Только партии, которые закончились быстро"],correct:0,explain:"Подготовка по собственным слабым местам и ключевым структурам полезнее случайного заучивания ловушек."}
+];
 const openings=[['Итальянская партия','1. e4 e5 2. Nf3 Nc6 3. Bc4','Открытая игра, развитие фигур и давление на f7.'],['Испанская партия','1. e4 e5 2. Nf3 Nc6 3. Bb5','Долгосрочное давление на центр и пешку e5.'],['Сицилианская защита','1. e4 c5','Асимметричная борьба и контригра чёрных.'],['Французская защита','1. e4 e6','Борьба за центр с характерной пешечной цепью.'],['Славянская защита','1. d4 d5 2. c4 c6','Надёжная структура и поддержка пешки d5.'],['Ферзевый гамбит','1. d4 d5 2. c4','Борьба за центр и развитие фигур.']];
 const puzzleSeeds=[
   {id:"queen-mate",title:"Мат ферзём",theme:"Мат в один ход",level:"Начальный",type:"mate",fen:"k7/8/1QK5/8/8/8/8/8 w - - 0 1",move:"b6b7",prompt:"Найди мат в один ход. Белые ходят.",explanation:"Ферзь ставит короля под шах. Поля отхода перекрыты, а ферзя защищает король."},
@@ -162,9 +216,55 @@ function newGame(){resetGame();show('play')}
 function undo(){if(!game||!game.history().length)return;game.undo();if($('mode').value==='bot'&&game.turn()==='b')game.undo();selected=null;renderBoard()}
 function flipBoard(){flipped=!flipped;renderBoard()}
 function copyPGN(){if(!game)return;let pgn=game.pgn();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(pgn).then(()=>alert('PGN скопирован')).catch(()=>alert(pgn))}else{alert(pgn)}}
-function renderLessons(){$('lessonList').innerHTML='';lessons.forEach((l,i)=>{let d=document.createElement('div');d.className='card lesson';d.innerHTML='<div><b>'+(i+1)+'. '+l[0]+'</b><small>'+l[1].slice(0,90)+'…</small></div><button onclick="openLesson('+i+')">Изучить</button>';$('lessonList').append(d)})}
-function openLesson(i){show('lessons');$('lessonPanel').innerHTML='<span class="pill">УРОК '+(i+1)+'</span><h3>'+lessons[i][0]+'</h3><p>'+lessons[i][1]+'</p><p class="muted">Практическое задание: найди в своей последней партии момент, где этот принцип мог повлиять на выбор хода. Запиши вывод в заметки.</p><textarea id="lessonNote" placeholder="Мои заметки по уроку..."></textarea><div class="controls"><button class="primary" onclick="completeLesson('+i+')">Отметить урок пройденным</button></div>'}
-function completeLesson(i){let s=getStats();if(!s.lessons.includes(i))s.lessons.push(i);setStats(s);$('lessonPanel').insertAdjacentHTML('beforeend','<p class="muted">Урок отмечен как пройденный.</p>')}
+function renderLessons(){
+  const list=$("lessonList"),filter=$("lessonLevelFilter")?.value||"all",query=($("lessonSearch")?.value||"").trim().toLowerCase(),stats=getStats();
+  list.innerHTML="";
+  const visible=lessons.map((lesson,index)=>({...lesson,index})).filter(lesson=>(filter==="all"||lesson.level===filter)&&(!query||(lesson.title+" "+lesson.text+" "+lesson.course).toLowerCase().includes(query)));
+  const levelOrder=["Начальный","Средний","Продвинутый","Турнирный"];
+  levelOrder.forEach(level=>{
+    const group=visible.filter(x=>x.level===level);if(!group.length)return;
+    const heading=document.createElement("h3");heading.className="lesson-level";heading.textContent=level.toUpperCase()+" · "+group.length+" УРОКОВ";list.append(heading);
+    group.forEach(lesson=>{
+      const done=stats.lessons.includes(lesson.index),card=document.createElement("div");card.className="card lesson-card";
+      const main=document.createElement("div");main.className="lesson-card-main";
+      const title=document.createElement("b");title.textContent=(lesson.index+1)+". "+lesson.title;
+      const small=document.createElement("small");small.textContent=lesson.course+" · "+lesson.text.slice(0,100)+"…";
+      main.append(title,small);
+      const right=document.createElement("div");right.style.display="flex";right.style.alignItems="center";right.style.gap="10px";
+      const status=document.createElement("span");status.className="lesson-status";status.textContent=done?"✓ ПРОЙДЕН":"ДОСТУПЕН";
+      const button=document.createElement("button");button.textContent=done?"Повторить":"Изучить";button.onclick=()=>openLesson(lesson.index);
+      right.append(status,button);card.append(main,right);list.append(card);
+    });
+  });
+  const completed=stats.lessons.length,total=lessons.length;
+  $("lessonPathBar").style.width=Math.min(100,completed/total*100)+"%";
+  $("lessonPathText").textContent="Пройдено "+completed+" из "+total+" уроков · "+Math.round(completed/total*100)+"% программы";
+}
+function openLesson(i){
+  show("lessons");const lesson=lessons[i],done=getStats().lessons.includes(i);
+  if(!lesson)return;
+  $("lessonPanel").innerHTML=
+    '<span class="pill">УРОВЕНЬ: '+lesson.level.toUpperCase()+'</span>'+
+    '<p class="lesson-level">'+lesson.course.toUpperCase()+' · УРОК '+(i+1)+' / '+lessons.length+'</p>'+
+    '<h3>'+lesson.title+'</h3><p>'+lesson.text+'</p>'+
+    '<div class="lesson-challenge"><b>Проверка знаний</b><p>'+lesson.question+'</p>'+
+    lesson.answers.map((answer,j)=>'<button class="lesson-choice" id="lessonChoice'+j+'" onclick="checkLessonAnswer('+i+','+j+')">'+answer+'</button>').join('')+
+    '<p id="lessonCheckResult" class="status" aria-live="polite">Выбери правильный ответ.</p>'+
+    '<p id="lessonExplanation" class="muted" hidden></p>'+
+    '<div class="controls"><button id="completeLessonButton" class="primary" onclick="completeLesson('+i+')" disabled>Отметить урок пройденным</button></div></div>'+
+    '<p class="muted">'+(done?"Ты уже проходил этот урок. Его можно повторить.":"После правильного ответа урок можно будет отметить пройденным.")+'</p>'+
+    '<textarea id="lessonNote" placeholder="Мои заметки по уроку..."></textarea>';
+  if(done)$("completeLessonButton").disabled=false;
+}
+function checkLessonAnswer(lessonIndex,answerIndex){
+  const lesson=lessons[lessonIndex],correct=answerIndex===lesson.correct;
+  lesson.answers.forEach((_,i)=>{const b=$("lessonChoice"+i);b.classList.remove("correct","wrong");if(i===answerIndex)b.classList.add(correct?"correct":"wrong");});
+  $("lessonCheckResult").textContent=correct?"Верно! Хорошо усвоен основной принцип.":"Не совсем. Попробуй ещё раз и перечитай объяснение.";
+  $("lessonExplanation").textContent=lesson.explain;$("lessonExplanation").hidden=false;
+  $("completeLessonButton").disabled=!correct&&!getStats().lessons.includes(lessonIndex);
+  if(correct)$("completeLessonButton").disabled=false;
+}
+function completeLesson(i){let s=getStats();if(!s.lessons.includes(i))s.lessons.push(i);setStats(s);renderLessons();$('lessonCheckResult').textContent='Урок отмечен как пройденный. Можно переходить дальше.';$('completeLessonButton').disabled=true}
 function renderOpenings(){$('openingCards').innerHTML=openings.map(o=>'<div class="card"><span class="pill">ДЕБЮТ</span><h3>'+o[0]+'</h3><p><b>'+o[1]+'</b></p><p class="muted">'+o[2]+'</p><button onclick="loadOpening(\''+o[1].replace(/'/g,'')+'\')">Посмотреть линию</button></div>').join('')}
 function loadOpening(line){show('play');resetGame();try{game.loadPgn(line);renderBoard()}catch(e){alert('Линию не удалось загрузить в этой версии.')}}
 function transformSquare(square,mode){
