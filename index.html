@@ -408,7 +408,6 @@ function applyVariantAfterMove(mover){
   snapshotVariant();
 }
 
-function renderBoard
 function renderBoard(){
   if(!game)return;
   let board=$("board");board.innerHTML="";
@@ -444,7 +443,6 @@ function renderBoard(){
   $("moves").textContent=game.history().length?game.history().reduce((a,m,i)=>a+(i%2===0?Math.floor(i/2+1)+". ":"")+m+" ",""):"Партия ещё не началась.";
   renderClock();
 }
-function squareClick
 function squareClick(sq){if(!game||game.isGameOver()||variantWinner||botThinking||pendingPromotion)return;let p=game.get(sq);if(selected){let moving=game.get(selected);if(moving&&moving.type==='p'&&(sq[1]==='8'||sq[1]==='1')&&game.moves({square:selected,verbose:true}).some(m=>m.to===sq)){pendingPromotion={from:selected,to:sq};let side=game.turn();let types=['q','r','b','n'];$('promotionModal').querySelectorAll('.promotion-options button').forEach((btn,i)=>{btn.textContent=glyph[side][types[i]];btn.style.color=side==='w'?'#fffaf0':'#191714'});$('promotionModal').classList.add('open');$('promotionModal').querySelector('.promotion-options button').focus();return}let move;try{move=game.move({from:selected,to:sq})}catch(e){}if(move){afterPlayerMove();return}if(p&&p.color===game.turn()){selected=sq}else selected=null}else if(p&&p.color===game.turn())selected=sq;renderBoard()}
 function completePromotion(piece){if(!pendingPromotion||!game)return;let move;try{move=game.move({from:pendingPromotion.from,to:pendingPromotion.to,promotion:piece})}catch(e){}pendingPromotion=null;$('promotionModal').classList.remove('open');if(move){afterPlayerMove()}else{selected=null;renderBoard()}}
 function cancelPromotion(){pendingPromotion=null;$('promotionModal').classList.remove('open');selected=null;renderBoard()}
@@ -603,7 +601,6 @@ function finishGame(){
   }catch(error){console.warn("Could not save game archive entry",error);}
   renderArchive();renderAchievements();renderAnalytics();
 }
-function resetGame
 function resetGame(){if(typeof Chess==='undefined')return;pendingPromotion=null;gameSaved=false;$('promotionModal').classList.remove('open');game=new Chess();selected=null;history=[];configureGameSession(true);renderBoard()}
 function newGame(){resetGame();show('play')}
 function undo(){
