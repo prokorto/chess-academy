@@ -176,7 +176,32 @@
 </div>
 </section>
 <section class="view" id="analysis"><h2 class="section-title">Анализ партии (PGN)</h2><div class="card"><p class="muted">Вставь PGN своей партии. Академия проверит запись и может пройти каждый ход через Stockfish: сравнить ход с лучшим вариантом и выделить неточности, ошибки и зевки.</p><textarea id="pgnInput" placeholder='[Event "Casual game"]&#10;1. e4 e5 2. Nf3 Nc6 3. Bc4'></textarea><div class="controls"><button class="primary" onclick="analyzePGN()">Проверить PGN</button><button onclick="document.getElementById('pgnInput').value='';document.getElementById('analysisResult').textContent='Ожидаю PGN.';document.getElementById('analysisActions').style.display='none';document.getElementById('engineAnalysisResult').textContent='';">Очистить</button></div><div id="analysisResult" class="status" style="margin-top:12px">Ожидаю PGN.</div><div id="analysisActions" class="controls" style="display:none"><button class="primary" onclick="loadAnalyzedPGNToBoard()">Открыть партию на доске</button><button id="fixResultButton" onclick="fixPGNResult()">Исправить результат в PGN</button></div></div><div class="card" style="margin-top:14px"><h3>Компьютерный разбор</h3><p class="muted">Stockfish анализирует каждую позицию последовательно. Чем длиннее партия, тем больше времени займёт разбор. Движок загружается отдельно при первом запуске.</p><div class="controls"><button class="primary" id="engineAnalysisButton" onclick="analyzePGNwithEngine()">Анализировать через Stockfish</button></div><div id="engineAnalysisResult" class="status" style="margin-top:12px">Готов к анализу.</div></div></section>
-<section class="view" id="progress"><h2 class="section-title">Мой прогресс</h2><div class="cards"><div class="card"><div class="num" id="pLessons">0</div>Уроков пройдено</div><div class="card"><div class="num" id="pPuzzles">0</div>Задач решено</div><div class="card"><div class="num" id="pGames">0</div>Партий начато</div></div><div class="card" style="margin-top:14px"><h3>Данные обучения</h3><p class="muted">На этом этапе прогресс хранится в браузере на текущем устройстве. Для синхронизации нужен сервер и учётная запись.</p><button onclick="exportData()">Экспортировать прогресс</button><button onclick="document.getElementById('importFile').click()">Импортировать прогресс</button><input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)"></div></section>
+<section class="view" id="progress">
+<h2 class="section-title">Мой прогресс</h2>
+<div class="cards">
+  <div class="card"><div class="num" id="pLessons">0</div>Уроков пройдено</div>
+  <div class="card"><div class="num" id="pPuzzles">0</div>Задач решено</div>
+  <div class="card"><div class="num" id="pGames">0</div>Партий завершено</div>
+  <div class="card"><div class="num" id="pPuzzleRating">800</div>Рейтинг тактики</div>
+  <div class="card"><div class="num" id="pPuzzleAccuracy">0%</div>Точность решений</div>
+</div>
+<div class="card" style="margin-top:14px">
+  <h3>Достижения</h3>
+  <div id="achievementList" class="cards"></div>
+</div>
+<div class="card" style="margin-top:14px">
+  <h3>Архив партий</h3>
+  <p class="muted">Завершённые партии сохраняются в браузере. Можно открыть PGN снова или продолжить разбор.</p>
+  <div id="gameArchive" class="lesson-list"></div>
+</div>
+<div class="card" style="margin-top:14px">
+  <h3>Резервная копия данных</h3>
+  <p class="muted">Экспорт включает уроки, тактический рейтинг, повторение ошибок, тренажёр зрения и архив партий. Пока данные хранятся на этом устройстве.</p>
+  <button onclick="exportData()">Экспортировать прогресс</button>
+  <button onclick="document.getElementById('importFile').click()">Импортировать прогресс</button>
+  <input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)">
+</div>
+</section>
 <section class="view" id="account"><h2 class="section-title">Аккаунт и синхронизация</h2><div class="card"><span class="pill">ПОДГОТОВКА К ПУБЛИЧНОМУ ЗАПУСКУ</span><h3>Личный профиль</h3><p class="muted">Сейчас регистрация не подключена. Сайт работает как локальный прототип. Для настоящего аккаунта, входа по паролю и синхронизации между телефоном и компьютером потребуется backend, база данных и безопасная авторизация.</p><label>Имя профиля (локальная подпись)</label><input id="profileName" class="field" placeholder="Например, Chess Student"><button onclick="saveProfile()">Сохранить подпись</button><p id="profileMsg" class="muted"></p></div><div class="card" style="margin-top:12px"><h3>План публикации</h3><ol><li>Завершить шахматную логику и интерфейс.</li><li>Подключить Stockfish WebAssembly.</li><li>Добавить серверную авторизацию и базу данных.</li><li>Развернуть сайт на HTTPS-хостинге и настроить PWA.</li></ol></div></section>
 <footer class="foot">CHESS ACADEMY · Учебный прототип. Не является официальным рейтингом FIDE. Для полной работы шахматного движка и библиотеки правил требуется интернет-подключение.</footer>
 </main>
@@ -195,7 +220,7 @@ const $=id=>document.getElementById(id);
 let Chess = null;
 let game=null,selected=null,flipped=false,history=[],botThinking=false,pendingPromotion=null;
 let lastAnalyzedPGN="", correctedPGN="";
-let stockfishWorker=null,stockfishLoading=null,stockfishBlobUrl=null,engineWaiters=[],engineLineListeners=[],lastEngineReviewPositions=[];
+let stockfishWorker=null,stockfishLoading=null,stockfishBlobUrl=null,engineWaiters=[],engineLineListeners=[],lastEngineReviewPositions=[];let gameSaved=false;
 const endgamePositions=[
   {name:"Король и пешка против короля",fen:"8/8/4k3/8/4K3/8/4P3/8 w - - 0 1",goal:"Проведи пешку e2 в ферзи, используя помощь короля."},
   {name:"Мат королём и ладьёй",fen:"k7/8/2K5/8/8/8/8/R7 w - - 0 1",goal:"Используй короля и ладью, чтобы поставить мат одинокому королю."},
@@ -249,9 +274,9 @@ let puzzleMode="adaptive",puzzleThemeFilter="all",rushTimerHandle=null,rushSecon
 function getStats(){return JSON.parse(localStorage.getItem('caStats')||'{"lessons":[],"puzzles":0,"games":0}')}
 function setStats(s){localStorage.setItem('caStats',JSON.stringify(s));renderStats()}
 function renderStats(){let s=getStats();$('lessonCount').textContent=s.lessons.length;$('puzzleCount').textContent=s.puzzles;$('gameCount').textContent=s.games;$('lessonBar').style.width=Math.min(100,s.lessons.length/lessons.length*100)+'%';$('puzzleBar').style.width=Math.min(100,s.puzzles/30*100)+'%';$('pLessons').textContent=s.lessons.length;$('pPuzzles').textContent=s.puzzles;$('pGames').textContent=s.games}
-function show(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));if(id==='play')renderBoard()}
+function show(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));if(id==='play')renderBoard();if(id==='progress'){renderArchive();renderAchievements();renderAnalytics()}}
 $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-view]');if(b)show(b.dataset.view)});
-function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();history=[];renderBoard();renderLessons();renderOpenings();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats()}
+function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();gameSaved=false;history=[];renderBoard();renderLessons();renderOpenings();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics()}
 function renderBoard(){if(!game)return;let board=$('board');board.innerHTML='';let rows=flipped?[...Array(8).keys()]:[...Array(8).keys()];if(flipped)rows.reverse();for(let ri=0;ri<8;ri++){let r=flipped?7-ri:ri;for(let ci=0;ci<8;ci++){let f=flipped?7-ci:ci,sq=String.fromCharCode(97+f)+(8-r),piece=game.get(sq),b=document.createElement('button');b.className='sq '+((r+f)%2?'dark':'light');b.dataset.sq=sq;if(selected===sq)b.classList.add('sel');if(selected){let moves=game.moves({square:selected,verbose:true});if(moves.some(m=>m.to===sq))b.classList.add(piece?'capture':'target')}if(piece){const isWhitePawn=piece.color==='w'&&piece.type==='p';b.textContent=isWhitePawn?'♟︎':glyph[piece.color][piece.type];b.style.color=piece.color==='w'?'#fffaf0':'#191714';b.style.textShadow=piece.color==='w'?'0 1px 2px #30291f':'0 1px 1px #e9d8b7';if(isWhitePawn)b.classList.add('white-pawn');b.setAttribute('aria-label',(piece.color==='w'?'Белая ':'Чёрная ')+({k:'король',q:'ферзь',r:'ладья',b:'слон',n:'конь',p:'пешка'}[piece.type])+' '+sq)}if(ci===0){let c=document.createElement('span');c.className='coord';c.textContent=8-r;b.append(c)}if(ri===7){let c=document.createElement('span');c.className='coord file';c.textContent=String.fromCharCode(97+f);b.append(c)}b.onclick=()=>squareClick(sq);board.append(b)}}let turn=game.turn()==='w'?'Белые':'Чёрные';let status=game.isCheckmate()?'Мат! '+(game.turn()==='w'?'Чёрные':'Белые')+' победили.':game.isDraw()?'Ничья.':turn+' ходят'+(game.isCheck()?' · Шах!':'');$('gameStatus').textContent=status;$('moves').textContent=game.history().length?game.history().reduce((a,m,i)=>a+(i%2===0?Math.floor(i/2+1)+'. ':'')+m+' ', ''):'Партия ещё не началась.'}
 function squareClick(sq){if(!game||game.isGameOver()||botThinking||pendingPromotion)return;let p=game.get(sq);if(selected){let moving=game.get(selected);if(moving&&moving.type==='p'&&(sq[1]==='8'||sq[1]==='1')&&game.moves({square:selected,verbose:true}).some(m=>m.to===sq)){pendingPromotion={from:selected,to:sq};let side=game.turn();let types=['q','r','b','n'];$('promotionModal').querySelectorAll('.promotion-options button').forEach((btn,i)=>{btn.textContent=glyph[side][types[i]];btn.style.color=side==='w'?'#fffaf0':'#191714'});$('promotionModal').classList.add('open');$('promotionModal').querySelector('.promotion-options button').focus();return}let move;try{move=game.move({from:selected,to:sq})}catch(e){}if(move){afterPlayerMove();return}if(p&&p.color===game.turn()){selected=sq}else selected=null}else if(p&&p.color===game.turn())selected=sq;renderBoard()}
 function completePromotion(piece){if(!pendingPromotion||!game)return;let move;try{move=game.move({from:pendingPromotion.from,to:pendingPromotion.to,promotion:piece})}catch(e){}pendingPromotion=null;$('promotionModal').classList.remove('open');if(move){afterPlayerMove()}else{selected=null;renderBoard()}}
@@ -382,8 +407,30 @@ async function botMove(){
   }
   if(game===activeGame){renderBoard();if(activeGame.isGameOver())finishGame();}
 }
-function finishGame(){let s=getStats();s.games++;setStats(s)}
-function resetGame(){if(typeof Chess==='undefined')return;pendingPromotion=null;$('promotionModal').classList.remove('open');game=new Chess();selected=null;history=[];renderBoard()}
+function finishGame(){
+  if(!game||gameSaved)return;
+  gameSaved=true;
+  const s=getStats();s.games++;setStats(s);
+  let result="1/2-1/2";
+  if(game.isCheckmate())result=game.turn()==="w"?"0-1":"1-0";
+  const now=new Date(),date=now.toISOString().slice(0,10);
+  try{
+    const archive=JSON.parse(localStorage.getItem("caGameArchive")||"[]");
+    const savedGame=new Chess(game.fen());
+    const headers=game.header()||{};
+    savedGame.header("Event","Chess Academy training game");
+    savedGame.header("Date",date.replace(/-/g,"."));
+    savedGame.header("Result",result);
+    savedGame.header("White",headers.White||"White");
+    savedGame.header("Black",headers.Black||($("mode").value==="bot"?"Stockfish":"Black"));
+    const pgn=game.pgn({maxWidth:80, newline:"\n"});
+    archive.unshift({id:Date.now(),date:now.toLocaleString("ru-RU"),result,moves:game.history().length,pgn});
+    localStorage.setItem("caGameArchive",JSON.stringify(archive.slice(0,50)));
+  }catch(error){console.warn("Could not save game archive entry",error);}
+  renderArchive();
+  renderAchievements();
+}
+function resetGame(){if(typeof Chess==='undefined')return;pendingPromotion=null;gameSaved=false;$('promotionModal').classList.remove('open');game=new Chess();selected=null;history=[];renderBoard()}
 function newGame(){resetGame();show('play')}
 function undo(){if(!game||!game.history().length)return;game.undo();if($('mode').value==='bot'&&game.turn()==='b')game.undo();selected=null;renderBoard()}
 function flipBoard(){flipped=!flipped;renderBoard()}
@@ -1006,15 +1053,72 @@ function stopVisionTrainer(finished=false){
   }else if(wasRunning)$("visionPrompt").textContent="Тренировка остановлена. Результат: "+visionScore+".";
   updateVisionStats();
 }
+function getArchive(){try{return JSON.parse(localStorage.getItem("caGameArchive")||"[]")}catch(error){return [];}}
+function loadArchivedGame(id){
+  const item=getArchive().find(entry=>entry.id===id);if(!item)return;
+  try{
+    const loaded=new Chess();loaded.loadPgn(item.pgn);
+    game=loaded;gameSaved=true;history=[];selected=null;pendingPromotion=null;botThinking=false;show("play");renderBoard();
+    $("engineStatus").textContent="Партия загружена из архива.";
+  }catch(error){alert("Не удалось открыть партию из архива: "+(error.message||error));}
+}
+function renderArchive(){
+  const target=$("gameArchive");if(!target)return;target.innerHTML="";
+  const archive=getArchive();
+  if(!archive.length){target.textContent="Пока нет завершённых партий. Сыграй и закончи партию, чтобы она появилась здесь.";return;}
+  archive.forEach(item=>{
+    const row=document.createElement("div");row.className="card lesson-card";
+    const main=document.createElement("div");main.className="lesson-card-main";
+    const title=document.createElement("b");title.textContent=item.date+" · "+item.result;
+    const sub=document.createElement("small");sub.textContent=item.moves+" полуходов";
+    main.append(title,sub);
+    const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="8px";
+    const open=document.createElement("button");open.textContent="Открыть";open.onclick=()=>loadArchivedGame(item.id);
+    const copy=document.createElement("button");copy.textContent="Копировать PGN";copy.onclick=()=>copyArchivePGN(item.id);
+    actions.append(open,copy);row.append(main,actions);target.append(row);
+  });
+}
+function copyArchivePGN(id){
+  const item=getArchive().find(entry=>entry.id===id);if(!item)return;
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(item.pgn).then(()=>alert("PGN скопирован.")).catch(()=>alert(item.pgn));
+  else alert(item.pgn);
+}
+function getAchievements(){
+  const stats=getStats(),tactics=readTacticProgress(),archive=getArchive(),vision=JSON.parse(localStorage.getItem("caVisionStats")||'{"best":0,"sessions":0}');
+  return [
+    {name:"Первый урок",description:"Заверши первое занятие.",done:stats.lessons.length>=1},
+    {name:"Ученик академии",description:"Заверши 10 уроков.",done:stats.lessons.length>=10},
+    {name:"Тактический старт",description:"Реши 10 задач.",done:tactics.correct>=10},
+    {name:"Тактическая серия",description:"Реши 50 задач.",done:tactics.correct>=50},
+    {name:"Первая партия",description:"Заверши первую партию.",done:archive.length>=1},
+    {name:"Пять партий",description:"Сохрани пять завершённых партий.",done:archive.length>=5},
+    {name:"Зоркий глаз",description:"Набери 20 правильных ответов за минуту в тренажёре зрения.",done:vision.best>=20}
+  ];
+}
+function renderAchievements(){
+  const target=$("achievementList");if(!target)return;target.innerHTML="";
+  getAchievements().forEach(item=>{
+    const card=document.createElement("div");card.className="card";
+    const title=document.createElement("b");title.textContent=(item.done?"✓ ":"◇ ")+item.name;
+    const desc=document.createElement("p");desc.className="muted";desc.textContent=item.description;
+    card.append(title,desc);if(item.done)card.style.borderColor="var(--gold)";target.append(card);
+  });
+}
+function renderAnalytics(){
+  const tactics=readTacticProgress(),total=tactics.correct+tactics.wrong;
+  $("pPuzzleRating").textContent=tactics.rating;
+  $("pPuzzleAccuracy").textContent=total?Math.round(tactics.correct/total*100)+"%":"0%";
+  $("pGames").textContent=getArchive().length;
+}
 function saveProfile(){localStorage.setItem('caProfile',$('profileName').value);$('profileMsg').textContent='Подпись сохранена на этом устройстве.'}
-function exportData(){let data={stats:getStats(),profile:localStorage.getItem('caProfile')||'',tactics:readTacticProgress()};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='chess-academy-progress.json';a.click();URL.revokeObjectURL(a.href)}
-function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.stats)localStorage.setItem('caStats',JSON.stringify(d.stats));if(d.profile)localStorage.setItem('caProfile',d.profile);if(d.tactics)localStorage.setItem('caTacticProgress',JSON.stringify(d.tactics));renderStats();renderTacticStats();alert('Прогресс импортирован.')}catch(err){alert('Файл не распознан.')}};r.readAsText(f)}
+function exportData(){let data={stats:getStats(),profile:localStorage.getItem('caProfile')||'',tactics:readTacticProgress(),archive:getArchive(),vision:JSON.parse(localStorage.getItem('caVisionStats')||'{"best":0,"sessions":0}')};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='chess-academy-progress.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.stats)localStorage.setItem('caStats',JSON.stringify(d.stats));if(d.profile)localStorage.setItem('caProfile',d.profile);if(d.tactics)localStorage.setItem('caTacticProgress',JSON.stringify(d.tactics));if(d.archive)localStorage.setItem('caGameArchive',JSON.stringify(d.archive));if(d.vision)localStorage.setItem('caVisionStats',JSON.stringify(d.vision));renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics();alert('Прогресс импортирован.')}catch(err){alert('Файл не распознан.')}};r.readAsText(f)}
 function botMode(){return $('mode').value==='bot'}
 
 Object.assign(window, {
   show, newGame, openLesson, completeLesson, nextPuzzle, hintPuzzle, resetTacticPuzzle, setPuzzleMode, setPuzzleTheme, startPuzzleRush, stopPuzzleRush,
   undo, resetGame, flipBoard, copyPGN, completePromotion, cancelPromotion, checkStockfish, analyzePGNwithEngine, loadEngineReviewPosition,
-  loadOpening, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, loadCustomFen, copyCurrentFEN, loadEndgame, startVisionTrainer, stopVisionTrainer, visionSquareClick, saveProfile, exportData, importData
+  loadOpening, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, loadCustomFen, copyCurrentFEN, loadEndgame, startVisionTrainer, stopVisionTrainer, visionSquareClick, loadArchivedGame, copyArchivePGN, renderArchive, renderAchievements, renderAnalytics, saveProfile, exportData, importData
 });
 async function loadChessLibrary() {
   try {
