@@ -127,7 +127,7 @@ function analyzePGN(){
     }
     lastAnalyzedPGN=raw;
     const countText=halfMoves
-      ? halfMoves+' полуходов: '+whiteMoves+' ходов белых и '+blackMoves+' ходов чёрных.'
+      ? 'Всего полуходов: '+halfMoves+'. Белые сделали '+whiteMoves+' ходов, чёрные — '+blackMoves+'. '+Math.floor(halfMoves/2)+' полных ходов'+(halfMoves%2?' и последний ход белых.':'.')
       : 'В PGN пока нет ходов.';
     const resultText=mismatch
       ? 'В заголовке PGN указан Result "'+headerResult+'", но позиция показывает результат "'+actualResult+'". Это нужно исправить.'
