@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chess Academy — Шахматная академия</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/1.4.0/chess.min.js"></script>
+<!-- chess.js 1.4.0 is loaded as an ES module below. -->
 <style>
 :root{--bg:#171512;--panel:#24211c;--panel2:#302b24;--line:#494136;--gold:#c8a96a;--cream:#f1e7d2;--muted:#b7aa94;--light:#e8d8b8;--dark:#927653;--green:#75946d;--red:#bd6d61}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#403526 0,#171512 50%);color:var(--cream);font:15px/1.5 Georgia,serif}button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:10px 13px;background:#383126;color:var(--cream)}button:hover{border-color:var(--gold);background:#473b2b}.primary{background:#9a7842;color:#fff4dc;border-color:#c5a36a}.wrap{max-width:1180px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:14px 0 20px;gap:12px}.brand{display:flex;gap:12px;align-items:center}.logo{width:44px;height:44px;border:1px solid var(--gold);border-radius:12px;display:grid;place-items:center;font-size:27px;color:var(--gold)}h1{font-size:23px;letter-spacing:2px;margin:0}.sub{color:var(--muted);font:11px Arial;letter-spacing:2px}.nav{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}.nav button.active{background:#80643a;border-color:var(--gold)}.view{display:none}.view.active{display:block}.hero{padding:26px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(120deg,#30271d,#211e19);margin-bottom:18px}.eyebrow{color:var(--gold);letter-spacing:2px;font:11px Arial}.hero h2{font-size:30px;margin:8px 0}.muted{color:var(--muted)}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:17px}.card h3{margin:5px 0 7px}.num{font-size:27px;color:var(--gold)}.layout{display:grid;grid-template-columns:minmax(280px,620px) minmax(240px,1fr);gap:18px;align-items:start}.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:8px solid #57452f;border-radius:5px;overflow:hidden;box-shadow:0 12px 35px #0008}.sq{position:relative;display:grid;place-items:center;border:0;border-radius:0;padding:0;min-width:0;aspect-ratio:1;color:#171512;font-family:"Segoe UI Symbol","DejaVu Sans",serif;font-size:clamp(23px,5.4vw,55px);line-height:1}.sq.light{background:var(--light)}.sq.dark{background:var(--dark)}.sq.sel{box-shadow:inset 0 0 0 5px #e6bf56}.sq.target:after{content:"";position:absolute;width:25%;height:25%;border-radius:50%;background:#345b35aa}.sq.capture:after{content:"";position:absolute;inset:5px;border:4px solid #345b35aa;border-radius:50%}.sq .coord{position:absolute;font:10px Arial;opacity:.7;left:4px;top:3px}.sq .coord.file{left:auto;top:auto;right:4px;bottom:2px}.controls{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.side{display:grid;gap:12px}.status{padding:12px;border-radius:9px;background:#302a21;border:1px solid var(--line)}.moves{max-height:180px;overflow:auto;background:#1e1b17;padding:10px;border-radius:8px;font:13px monospace;white-space:pre-wrap}.section-title{margin:8px 0 14px;font-size:25px}.lesson-list{display:grid;gap:9px}.lesson{display:flex;justify-content:space-between;align-items:center;gap:12px}.lesson small{display:block;color:var(--muted)}textarea{width:100%;min-height:110px;background:#191714;color:var(--cream);border:1px solid var(--line);border-radius:9px;padding:12px}.pill{display:inline-block;padding:3px 8px;border:1px solid var(--line);border-radius:20px;color:var(--gold);font:11px Arial}.bar{height:8px;background:#453d31;border-radius:20px;overflow:hidden}.bar span{display:block;height:100%;background:var(--gold);width:0}.foot{margin:25px 0;color:var(--muted);font:12px Arial}.notice{font:12px Arial;color:#d9c8a8;background:#30291f;border-left:3px solid var(--gold);padding:10px;border-radius:5px}.field{width:100%;background:#191714;border:1px solid var(--line);border-radius:8px;color:var(--cream);padding:10px;margin:6px 0 12px}.modal-backdrop{position:fixed;inset:0;background:#000b;display:none;place-items:center;padding:18px;z-index:20}.modal-backdrop.open{display:grid}.modal{width:min(100%,360px);background:#24211c;border:1px solid var(--gold);border-radius:15px;padding:20px;box-shadow:0 20px 60px #000b}.promotion-options{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:15px 0}.promotion-options button{font-size:35px;padding:10px 4px}.modal-backdrop button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -39,8 +39,9 @@
     </div><button type="button" onclick="cancelPromotion()">Отмена</button>
   </div>
 </div>
-<script>
+<script type="module">
 const $=id=>document.getElementById(id);
+let Chess = null;
 let game=null,selected=null,flipped=false,history=[],botThinking=false,pendingPromotion=null;
 const glyph={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
 const lessons=[['Активность фигур','Развивай фигуры на активные поля, улучшай их координацию и избегай повторных ходов одной фигурой в дебюте.'],['Контроль центра','Центральные поля e4, d4, e5 и d5 дают фигурам больше возможностей. Контроль центра бывает пешечным и фигурным.'],['Безопасность короля','Своевременная рокировка, пешечное прикрытие и внимание к открытым линиям помогают снизить риск атаки.'],['Расчёт вариантов','Перед ходом ищи шахи, взятия и прямые угрозы обеих сторон. Сравнивай несколько кандидатных ходов.'],['Пешечные структуры','Изолированные, сдвоенные и отсталые пешки определяют долгосрочные планы.'],['Ладейные окончания','Активность ладьи, отсечённый король и проходная пешка часто важнее материального преимущества.']];
@@ -78,5 +79,29 @@ function saveProfile(){localStorage.setItem('caProfile',$('profileName').value);
 function exportData(){let data={stats:getStats(),profile:localStorage.getItem('caProfile')||''};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='chess-academy-progress.json';a.click();URL.revokeObjectURL(a.href)}
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.stats)localStorage.setItem('caStats',JSON.stringify(d.stats));if(d.profile)localStorage.setItem('caProfile',d.profile);renderStats();alert('Прогресс импортирован.')}catch(err){alert('Файл не распознан.')}};r.readAsText(f)}
 function botMode(){return $('mode').value==='bot'}
-init();
+
+Object.assign(window, {
+  show, newGame, openLesson, completeLesson, nextPuzzle, answerPuzzle,
+  undo, resetGame, flipBoard, copyPGN, completePromotion, cancelPromotion,
+  loadOpening, analyzePGN, saveProfile, exportData, importData
+});
+async function loadChessLibrary() {
+  try {
+    let loaded;
+    try {
+      loaded = await import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm');
+    } catch (primaryError) {
+      loaded = await import('https://esm.sh/chess.js@1.4.0');
+    }
+    if (!loaded || typeof loaded.Chess !== 'function') {
+      throw new Error('В загруженном модуле не найден класс Chess.');
+    }
+    Chess = loaded.Chess;
+    init();
+  } catch (error) {
+    console.error('Chess Academy: chess.js failed to load', error);
+    $('gameStatus').innerHTML = 'Не удалось загрузить библиотеку шахматных правил. Проверь доступ к CDN и нажми «Повторить загрузку». <button type="button" onclick="location.reload()">Повторить загрузку</button>';
+  }
+}
+loadChessLibrary();
 </script></body></html>
