@@ -709,7 +709,9 @@ const schoolCourseIllustrations={
 function renderSchoolBookCover(){
   const target=$("schoolBookCoverBoard");if(!target)return;
   target.innerHTML="";
-  if(typeof Chess==="undefined")return;
+  // Chess is deliberately initialized to null before the library has loaded.
+  // setLanguage() runs before loadChessLibrary(), so only a real constructor is safe here.
+  if(typeof Chess!=="function")return;
   const startPosition=new Chess("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
   const frame=schoolElement("div","school-cover-board-frame");
   const board=schoolElement("div","school-cover-board");
