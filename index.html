@@ -479,6 +479,14 @@ input,select,textarea{
 .engine-review-item{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .engine-review-item summary{cursor:pointer;font-weight:700;line-height:1.55}
 .engine-review-item p{margin:10px 0;overflow-wrap:anywhere;line-height:1.55}
+.calculation-trainer{margin-top:16px;background:linear-gradient(145deg,#2c261f,#211d18)}
+.calculation-trainer h3{margin:10px 0}
+.calculation-trainer .field{margin:7px 0 12px}
+#calculationLine{padding-left:22px}
+#calculationLine li{padding:5px 0;color:var(--muted)}
+#calculationLine li.current{color:var(--gold);font-weight:700}
+@media(max-width:600px){.calculation-trainer{padding:14px}.calculation-trainer .controls button{flex:1 1 100%}}
+
 .engine-review-item button{margin-top:5px}
 
 /* Premium direct-access main navigation */
@@ -625,6 +633,32 @@ input,select,textarea{
       <button class="primary" id="nextPuzzleButton" onclick="nextPuzzle()">Следующая задача →</button>
     </div>
     <p id="tacticStats" class="muted tactic-stats"></p>
+    <section class="card calculation-trainer" id="calculationTrainer">
+      <span class="pill">РАСЧЁТ ВАРИАНТОВ</span>
+      <h3>Учись думать на несколько ходов вперёд</h3>
+      <p class="muted">Тренируй расчёт: сначала найди свой ход, затем попробуй предсказать лучший ответ соперника и продолжение. Stockfish подготовит основную линию, а ты будешь открывать её по одному полуходу.</p>
+      <label for="calculationDepth">Длина расчёта</label>
+      <select id="calculationDepth" class="field">
+        <option value="4">2 хода (4 полухода)</option>
+        <option value="6" selected>3 хода (6 полуходов)</option>
+        <option value="8">4 хода (8 полуходов)</option>
+      </select>
+      <div class="controls">
+        <button class="primary" id="calculationStart" onclick="startCalculationTraining()">Начать расчёт из текущей задачи</button>
+      </div>
+      <div id="calculationWork" hidden>
+        <p id="calculationPrompt" class="status" aria-live="polite">Посмотри на позицию и рассчитай следующий ход.</p>
+        <label for="calculationGuess">Твой вариант (например, Nf3 или g1f3)</label>
+        <input id="calculationGuess" class="field" placeholder="Введи предполагаемый ход">
+        <div class="controls">
+          <button class="primary" onclick="checkCalculationGuess()">Проверить мой ход</button>
+          <button onclick="revealCalculationMove()">Показать ход</button>
+          <button onclick="advanceCalculationStep()">Следующий шаг</button>
+        </div>
+        <p id="calculationFeedback" class="status" aria-live="polite"></p>
+        <ol id="calculationLine" class="engine-review-list"></ol>
+      </div>
+    </section>
   </div>
   <div class="side">
     <div class="card">
@@ -2339,6 +2373,96 @@ function nextPuzzle(){
     if(rushMisses>=3){finishPuzzleRush("Три пропуска/ошибки — забег завершён.");return;}
   }else recordTacticSkip();
   renderPuzzle();
+}
+let calculationTraining=null;
+function normalizeCalculationGuess(value){
+  return String(value||"").trim().replace(/[+#?!]/g,"").replace(/0-0-0/g,"O-O-O").replace(/0-0/g,"O-O").toLowerCase();
+}
+async function startCalculationTraining(){
+  if(!activePuzzle){$("calculationFeedback").textContent=translateAcademyText("Сначала открой тактическую задачу.");return;}
+  const start=$("calculationStart"),work=$("calculationWork");
+  start.disabled=true;start.textContent=translateAcademyText("Stockfish рассчитывает вариант…");
+  $("calculationFeedback").textContent="";$("calculationLine").replaceChildren();
+  work.hidden=false;
+  try{
+    const depth=Math.max(2,Math.min(8,Number($("calculationDepth").value)||6));
+    const result=await searchStockfish(activePuzzle.fen,1800,8);
+    const pvLine=result.lines.filter(line=>/\spv\s/.test(line)).pop()||"";
+    const pvMatch=pvLine.match(/\spv\s+(.+)$/);
+    const pv=pvMatch?pvMatch[1].trim().split(/\s+/).slice(0,depth):[];
+    if(!pv.length)throw new Error("Stockfish не вернул главную линию. Попробуй ещё раз.");
+    const replay=new Chess(activePuzzle.fen),steps=[];
+    for(const uci of pv){
+      const move=replay.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
+      if(!move)break;
+      steps.push({uci,san:move.san,fen:replay.fen(),color:move.color});
+    }
+    if(steps.length<2)throw new Error("Не удалось получить достаточно ходов для расчёта.");
+    calculationTraining={steps,index:0,revealed:false,correct:0,fen:activePuzzle.fen};
+    renderCalculationStep();
+  }catch(error){
+    $("calculationFeedback").textContent=(error.message||String(error))+" "+translateAcademyText("Проверь подключение к интернету и попробуй снова.");
+    work.hidden=false;
+  }finally{
+    start.disabled=false;start.textContent=translateAcademyText("Начать расчёт из текущей задачи");
+  }
+}
+function renderCalculationStep(){
+  if(!calculationTraining)return;
+  const step=calculationTraining.steps[calculationTraining.index];
+  const side=step.color==="w"?"белых":"чёрных";
+  $("calculationPrompt").textContent=translateAcademyText("Шаг")+" "+(calculationTraining.index+1)+"/"+calculationTraining.steps.length+". "+translateAcademyText("Ход")+" "+translateAcademyText(side)+". Не торопись: рассмотри шахи, взятия и угрозы.";
+  $("calculationGuess").value="";$("calculationFeedback").textContent="";
+  $("calculationLine").replaceChildren();
+  calculationTraining.steps.forEach((item,index)=>{
+    const li=document.createElement("li");
+    li.textContent=index<calculationTraining.index||calculationTraining.revealed&&index===calculationTraining.index
+      ?(Math.floor(index/2)+1)+(item.color==="w"?". ":"... ")+item.san
+      :"Ход "+(index+1)+": скрыт";
+    if(index===calculationTraining.index)li.classList.add("current");
+    $("calculationLine").append(li);
+  });
+}
+function checkCalculationGuess(){
+  if(!calculationTraining)return;
+  const step=calculationTraining.steps[calculationTraining.index],guess=normalizeCalculationGuess($("calculationGuess").value);
+  if(!guess){$("calculationFeedback").textContent=translateAcademyText("Сначала введи свой вариант.");return;}
+  const expectedSan=normalizeCalculationGuess(step.san),expectedUci=normalizeCalculationGuess(step.uci);
+  if(guess===expectedSan||guess===expectedUci){
+    calculationTraining.correct++;calculationTraining.revealed=true;
+    $("calculationFeedback").textContent=translateAcademyText("Верно! Теперь объясни себе, какую угрозу создаёт этот ход и что может ответить соперник.");
+  }else{
+    $("calculationFeedback").textContent=translateAcademyText("Не совпало с основной линией Stockfish. Проверь ещё раз: есть ли шах, взятие или более сильная угроза?");
+  }
+}
+function revealCalculationMove(){
+  if(!calculationTraining)return;
+  const step=calculationTraining.steps[calculationTraining.index];
+  calculationTraining.revealed=true;
+  $("calculationFeedback").textContent=translateAcademyText("Ход в основной линии:")+" "+step.san+". "+translateAcademyText("Посмотри, почему этот ход сильнее альтернатив.");
+  renderCalculationLineOnly();
+}
+function renderCalculationLineOnly(){
+  if(!calculationTraining)return;
+  $("calculationLine").replaceChildren();
+  calculationTraining.steps.forEach((item,index)=>{
+    const li=document.createElement("li");
+    li.textContent=index<=calculationTraining.index&&calculationTraining.revealed||index<calculationTraining.index
+      ?(Math.floor(index/2)+1)+(item.color==="w"?". ":"... ")+item.san
+      :"Ход "+(index+1)+": скрыт";
+    if(index===calculationTraining.index)li.classList.add("current");
+    $("calculationLine").append(li);
+  });
+}
+function advanceCalculationStep(){
+  if(!calculationTraining)return;
+  if(!calculationTraining.revealed){$("calculationFeedback").textContent=translateAcademyText("Сначала попробуй ход или нажми «Показать ход».");return;}
+  if(calculationTraining.index+1>=calculationTraining.steps.length){
+    $("calculationPrompt").textContent=translateAcademyText("Расчёт завершён!");
+    $("calculationFeedback").textContent=translateAcademyText("Ты проверил")+" "+calculationTraining.steps.length+" "+translateAcademyText("полуходов")+"; "+translateAcademyText("самостоятельно угадано")+" "+calculationTraining.correct+". "+translateAcademyText("Повтори задачу и попробуй увидеть вариант целиком до первого хода.");
+    calculationTraining=null;return;
+  }
+  calculationTraining.index++;calculationTraining.revealed=false;renderCalculationStep();
 }
 function analyzePGN(){
   if(typeof Chess==='undefined')return;
