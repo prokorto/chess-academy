@@ -64,6 +64,50 @@
 .lesson-choice.wrong{border-color:#bd6d61;background:#3a2824}
 .lesson-challenge{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
 .lesson-level{font:11px Arial;letter-spacing:1px;color:var(--gold)}
+.school-heading{margin:8px 0 14px}
+.school-language-note{font:12px Arial;color:var(--muted)}
+.school-progress-card{margin-bottom:14px}
+.school-progress-line{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:9px}
+.school-progress-line span{color:var(--gold);font-variant-numeric:tabular-nums}
+.school-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px}
+.school-course-card{display:flex;flex-direction:column;gap:9px;min-height:180px}
+.school-course-card h3{margin:0}
+.school-course-number{font:11px Arial;letter-spacing:2px;color:var(--gold)}
+.school-course-card p{margin:0;flex:1}
+.school-course-progress{font:12px Arial;color:var(--muted)}
+.school-course-reader[hidden]{display:none}
+.school-reader-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.school-layout{display:grid;grid-template-columns:minmax(210px,270px) minmax(0,1fr);gap:14px;align-items:start}
+.school-index{position:sticky;top:10px}
+.school-index h3{margin-top:0}
+.school-chapter-list{display:grid;gap:7px}
+.school-chapter-button{width:100%;text-align:left;background:#302a21}
+.school-chapter-button.active{border-color:var(--gold);background:#56432d}
+.school-chapter-button.done:after{content:" ✓";color:var(--gold)}
+.school-paper{background:#eee3cc;color:#2d241a;border:1px solid #c4a878;border-radius:6px;padding:clamp(17px,3vw,30px);box-shadow:0 10px 24px #0004;font-family:Georgia,serif;min-width:0}
+.school-paper h2{font-size:clamp(22px,3vw,31px);line-height:1.2;color:#292016;margin:6px 0 14px}
+.school-paper h3{font-size:18px;color:#36291c;margin:18px 0 6px}
+.school-paper p{line-height:1.75;color:#433526}
+.school-paper .school-kicker{font:11px Arial;letter-spacing:2px;color:#856337;text-transform:uppercase}
+.school-paper .school-intro{font-size:17px;line-height:1.7;color:#332719}
+.school-paper .school-rule{background:#e2d3b5;border-left:4px solid #987341;padding:12px 14px;margin:17px 0;color:#332719}
+.school-paper .school-section{border-top:1px solid #c9b894;padding-top:8px;margin-top:16px}
+.school-paper .school-diagram-wrap{margin:18px auto;max-width:330px}
+.school-paper .school-diagram{width:min(100%,310px);margin:0 auto;border:6px solid #735b3c;border-radius:3px}
+.school-paper .school-diagram .sq{font-size:clamp(20px,4vw,36px)}
+.school-paper .school-diagram-caption{text-align:center;font-style:italic;font-size:13px;color:#756149;margin-top:7px}
+.school-paper .school-check{border-top:2px solid #bba57d;margin-top:22px;padding-top:14px}
+.school-paper .school-check h3{margin-top:0}
+.school-paper .school-answer{display:block;width:100%;text-align:left;margin:7px 0;background:#e1d3b8;color:#2b2118;border-color:#b9a17a}
+.school-paper .school-answer.correct{background:#d2dfc8;border-color:#6f895f}
+.school-paper .school-answer.wrong{background:#ead0c6;border-color:#b87967}
+.school-paper .school-feedback{padding:10px;border:1px solid #c7b28d;background:#e5d8bd;border-radius:5px;color:#332719}
+.school-paper .school-navigation{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:20px;padding-top:14px;border-top:1px solid #c9b894}
+.school-paper button{background:#55432d;color:#fff0d6;border-color:#a98d5d}
+.school-paper button:disabled{opacity:.55;cursor:default}
+@media(max-width:760px){.school-layout{grid-template-columns:1fr}.school-index{position:static}.school-chapter-list{grid-template-columns:repeat(2,minmax(0,1fr))}.school-paper{padding:17px}.school-paper .school-intro{font-size:15px}}
+@media(max-width:420px){.school-chapter-list{grid-template-columns:1fr}}
+
 .cabinet-summary{margin-bottom:14px}
 .personal-note-card{display:grid;gap:8px}
 .personal-note-card textarea{min-height:90px}
@@ -114,7 +158,7 @@
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="logo">♞</div><div><h1>CHESS ACADEMY</h1><div class="sub">PERSONAL CHESS TRAINING</div></div></div><label class="language-control" aria-label="Язык интерфейса"><span>Язык</span><select id="languageSelect" class="field" onchange="setLanguage(this.value)"><option value="ru">Русский</option><option value="de">Deutsch</option><option value="en">English</option></select></label></header>
 <nav class="nav" id="nav">
-<button class="active" data-view="home">Главная</button><button data-view="play">Играть</button><button data-view="lessons">Уроки</button><button data-view="puzzles">Задачи</button><button data-view="openings">Дебюты</button><button data-view="practice">Практика</button><button data-view="analysis">Анализ PGN</button><button data-view="progress">Прогресс</button><button data-view="account">Личный кабинет</button>
+<button class="active" data-view="home">Главная</button><button data-view="play">Играть</button><button data-view="lessons">Уроки</button><button data-view="school">Шахматная школа</button><button data-view="puzzles">Задачи</button><button data-view="openings">Дебюты</button><button data-view="practice">Практика</button><button data-view="analysis">Анализ PGN</button><button data-view="progress">Прогресс</button><button data-view="account">Личный кабинет</button>
 </nav>
 <section class="view active" id="home"><div class="hero"><div class="eyebrow">ТВОЙ ПУТЬ К ТУРНИРАМ</div><h2>Думай глубже. Играй сильнее.</h2><p class="muted">Персональная шахматная академия: тренировки, тактика, дебютный репертуар и разбор партий.</p><button class="primary" onclick="show('play')">Начать тренировку →</button></div><div class="cards">
 <div class="card"><div class="eyebrow">ОБУЧЕНИЕ</div><div class="num" id="lessonCount">0</div><h3>Уроков пройдено</h3><div class="bar"><span id="lessonBar"></span></div></div>
@@ -144,6 +188,38 @@
   <h3>Выбери урок</h3>
   <p class="muted">Прочитай объяснение, ответь на вопрос и сохрани урок в своём прогрессе.</p>
 </div>
+</section>
+<section class="view" id="school">
+  <div class="school-heading">
+    <span class="pill">CHESS ACADEMY · TEXTBOOK</span>
+    <h2 class="section-title">Шахматная школа</h2>
+    <p class="muted">Последовательный учебник из восьми направлений: читай главы, изучай диаграммы, отвечай на вопросы и сохраняй пройденный материал.</p>
+    <p class="school-language-note">Язык учебника совпадает с языком сайта. Переключай русский, English или Deutsch в меню вверху.</p>
+  </div>
+  <div class="card school-progress-card">
+    <div class="school-progress-line">
+      <strong id="schoolProgressText">Пройдено 0 из 16 глав</strong>
+      <span id="schoolProgressPercent">0%</span>
+    </div>
+    <div class="bar"><span id="schoolProgressBar"></span></div>
+  </div>
+  <div id="schoolCatalog" class="school-catalog"></div>
+  <div id="schoolCourseReader" class="school-course-reader" hidden>
+    <div class="school-reader-top">
+      <button onclick="returnSchoolCatalog()">← К направлениям</button>
+      <span id="schoolCourseBreadcrumb" class="pill"></span>
+    </div>
+    <div class="school-layout">
+      <aside class="card school-index">
+        <h3 id="schoolIndexTitle">Содержание</h3>
+        <p id="schoolIndexSummary" class="muted"></p>
+        <div id="schoolChapterList" class="school-chapter-list"></div>
+      </aside>
+      <article id="schoolChapterPage" class="school-paper">
+        <p>Выбери главу из содержания.</p>
+      </article>
+    </div>
+  </div>
 </section>
 <section class="view" id="puzzles">
 <h2 class="section-title">Тактическая тренировка</h2>
