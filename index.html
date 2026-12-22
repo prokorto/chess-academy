@@ -76,10 +76,73 @@
 .school-book-description{max-width:470px;line-height:1.55;color:#f3ddc2}
 .school-book-author{margin-top:20px}
 .school-book-cover-art{min-width:0;display:flex;justify-content:center;align-items:center}
-.school-cover-diagram{width:min(100%,290px);margin:0 auto}
-.school-cover-diagram .school-diagram-wrap{margin:0}
-.school-cover-diagram .school-diagram{width:100%;border-width:5px;box-shadow:0 10px 24px #0008}
-.school-cover-diagram .school-diagram-caption{display:none}
+.school-cover-board-frame{
+  width:min(100%,340px);
+  aspect-ratio:1/1;
+  padding:9px;
+  border:1px solid #c5a16b;
+  border-radius:10px;
+  background:linear-gradient(145deg,#8b704b,#4b3828);
+  box-shadow:0 12px 26px #160e0a88,inset 0 1px 0 #f4d8a277;
+}
+.school-cover-board{
+  display:grid;
+  width:100%;
+  height:100%;
+  grid-template-columns:repeat(8,minmax(0,1fr));
+  grid-template-rows:repeat(8,minmax(0,1fr));
+  aspect-ratio:1/1;
+  overflow:hidden;
+  border:1px solid #4d3928;
+  border-radius:3px;
+  background:#927653;
+}
+.school-cover-square{
+  display:grid;
+  place-items:center;
+  position:relative;
+  min-width:0;
+  min-height:0;
+  width:100%;
+  height:100%;
+  aspect-ratio:auto;
+  padding:0;
+  margin:0;
+  border:0;
+  border-radius:0;
+  overflow:hidden;
+}
+.school-cover-square.light{background:#ead9bb}
+.school-cover-square.dark{background:#927653}
+.school-cover-piece{
+  display:block;
+  line-height:1;
+  font-family:"Segoe UI Symbol","DejaVu Sans","Apple Symbols",serif;
+  font-size:clamp(20px,6vw,36px);
+  font-weight:normal;
+  transform:translateY(-1px);
+  -webkit-text-fill-color:currentColor;
+}
+.school-cover-piece.white-piece{
+  color:#fffaf0;
+  -webkit-text-fill-color:#fffaf0;
+  -webkit-text-stroke:.6px #765a37;
+  text-shadow:0 1px 2px #30291f;
+  filter:drop-shadow(0 1px 1px #30291f);
+}
+.school-cover-piece.black-piece{
+  color:#191714;
+  -webkit-text-fill-color:#191714;
+  -webkit-text-stroke:.45px #e9d8b7;
+  text-shadow:0 1px 1px #000;
+  filter:drop-shadow(0 1px 1px #000);
+}
+.school-cover-piece.pawn{font-size:clamp(19px,5.7vw,33px)}
+@media(max-width:760px){
+  .school-book-cover{grid-template-columns:1fr}
+  .school-book-cover-art{grid-row:2}
+  .school-cover-board-frame{width:min(100%,320px)}
+}
 .school-heading{margin:8px 0 14px}
 .school-language-note{font:12px Arial;color:var(--muted)}
 .school-progress-card{margin-bottom:14px}
@@ -645,9 +708,28 @@ const schoolCourseIllustrations={
 function renderSchoolBookCover(){
   const target=$("schoolBookCoverBoard");if(!target)return;
   target.innerHTML="";
-  const illustration=schoolCourseIllustrations.openings;
-  const figure=renderSchoolDiagram(illustration.fen,"");
-  if(figure){figure.classList.add("school-cover-diagram");target.append(figure);}
+  if(typeof Chess==="undefined")return;
+  const startPosition=new Chess("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+  const frame=schoolElement("div","school-cover-board-frame");
+  const board=schoolElement("div","school-cover-board");
+  board.setAttribute("role","img");
+  board.setAttribute("aria-label","Шахматная доска с симметричной начальной расстановкой всех фигур");
+  for(let rank=8;rank>=1;rank--){
+    for(let file=0;file<8;file++){
+      const square="abcdefgh"[file]+rank,piece=startPosition.get(square);
+      const light=(8-rank+file)%2===0;
+      const cell=schoolElement("div","school-cover-square "+(light?"light":"dark"));
+      cell.setAttribute("aria-hidden","true");
+      if(piece){
+        const glyphNode=schoolElement("span","school-cover-piece "+(piece.color==="w"?"white-piece":"black-piece")+(piece.type==="p"?" pawn":""),
+          glyph.b[piece.type]);
+        cell.append(glyphNode);
+      }
+      board.append(cell);
+    }
+  }
+  frame.append(board);
+  target.append(frame);
 }
 
 function readSchoolProgress(){
