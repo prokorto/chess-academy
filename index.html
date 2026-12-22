@@ -689,13 +689,13 @@ function renderStats(){let s=getStats();$('lessonCount').textContent=s.lessons.l
 let schoolCourseId=null,schoolChapterId=null,schoolAnswerCorrect=false,schoolReviewMode=false,schoolReviewJustCompleted=null;
 const schoolLabels={
 ru:{
-contents:"Содержание",back:"← К направлениям",open:"Открыть направление",continue:"Продолжить",chapter:"ГЛАВА",key:"Главная мысль",diagram:"Позиционная диаграмма",question:"Проверка знаний",mark:"Отметить главу пройденной",done:"Глава пройдена ✓",repeat:"Повторить главу",finishReview:"Завершить повторение",reviewIntro:"Режим повторения: ответь на вопрос ещё раз. Сохранённый прогресс не изменится.",reviewCorrect:"Верно! Это только повторение. Прогресс остаётся прежним.",reviewDone:"Повторение завершено. Прогресс не изменён.",previous:"← Предыдущая",next:"Следующая →",answerCorrect:"Верно! Прочитай объяснение и отметь главу пройденной.",answerWrong:"Пока неверно. Прочитай пояснение и попробуй ещё раз.",already:"Эта глава уже сохранена в твоём прогрессе. Нажми «Повторить главу», чтобы пройти её ещё раз.",saved:"Глава отмечена как пройденная. Прогресс сохранён!",progress:"Пройдено",of:"из",chapters:"глав",empty:"Выбери главу из содержания слева.",language:"Язык учебника совпадает с языком сайта."
+contents:"Содержание",back:"← К направлениям",open:"Открыть направление",continue:"Продолжить",closeCourse:"Закрыть направление",repeatCourse:"Повторить направление",chapter:"ГЛАВА",key:"Главная мысль",diagram:"Позиционная диаграмма",question:"Проверка знаний",mark:"Отметить главу пройденной",done:"Глава пройдена ✓",repeat:"Повторить главу",finishReview:"Завершить повторение",reviewIntro:"Режим повторения: ответь на вопрос ещё раз. Сохранённый прогресс не изменится.",reviewCorrect:"Верно! Это только повторение. Прогресс остаётся прежним.",reviewDone:"Повторение завершено. Прогресс не изменён.",previous:"← Предыдущая",next:"Следующая →",answerCorrect:"Верно! Прочитай объяснение и отметь главу пройденной.",answerWrong:"Пока неверно. Прочитай пояснение и попробуй ещё раз.",already:"Эта глава уже сохранена в твоём прогрессе. Нажми «Повторить главу», чтобы пройти её ещё раз.",saved:"Глава отмечена как пройденная. Прогресс сохранён!",progress:"Пройдено",of:"из",chapters:"глав",empty:"Выбери главу из содержания слева.",language:"Язык учебника совпадает с языком сайта."
 },
 de:{
-contents:"Inhalt",back:"← Zur Themenübersicht",open:"Thema öffnen",continue:"Fortsetzen",chapter:"KAPITEL",key:"Kernaussage",diagram:"Stellungsdiagramm",question:"Wissenscheck",mark:"Kapitel als abgeschlossen markieren",done:"Kapitel abgeschlossen ✓",repeat:"Kapitel wiederholen",finishReview:"Wiederholung beenden",reviewIntro:"Wiederholung: Beantworte die Frage erneut. Dein gespeicherter Fortschritt bleibt unverändert.",reviewCorrect:"Richtig! Dies ist nur eine Wiederholung. Dein Fortschritt bleibt unverändert.",reviewDone:"Wiederholung abgeschlossen. Der Fortschritt wurde nicht verändert.",previous:"← Zurück",next:"Weiter →",answerCorrect:"Richtig! Lies die Erklärung und markiere das Kapitel als abgeschlossen.",answerWrong:"Noch nicht richtig. Lies die Erklärung und versuche es erneut.",already:"Dieses Kapitel ist bereits gespeichert. Klicke auf „Kapitel wiederholen“, um es erneut zu üben.",saved:"Kapitel abgeschlossen. Dein Fortschritt wurde gespeichert!",progress:"Abgeschlossen",of:"von",chapters:"Kapiteln",empty:"Wähle links ein Kapitel aus.",language:"Die Sprache des Lehrbuchs entspricht der Sprache der Website."
+contents:"Inhalt",back:"← Zur Themenübersicht",open:"Thema öffnen",continue:"Fortsetzen",closeCourse:"Kurs schließen",repeatCourse:"Kurs wiederholen",chapter:"KAPITEL",key:"Kernaussage",diagram:"Stellungsdiagramm",question:"Wissenscheck",mark:"Kapitel als abgeschlossen markieren",done:"Kapitel abgeschlossen ✓",repeat:"Kapitel wiederholen",finishReview:"Wiederholung beenden",reviewIntro:"Wiederholung: Beantworte die Frage erneut. Dein gespeicherter Fortschritt bleibt unverändert.",reviewCorrect:"Richtig! Dies ist nur eine Wiederholung. Dein Fortschritt bleibt unverändert.",reviewDone:"Wiederholung abgeschlossen. Der Fortschritt wurde nicht verändert.",previous:"← Zurück",next:"Weiter →",answerCorrect:"Richtig! Lies die Erklärung und markiere das Kapitel als abgeschlossen.",answerWrong:"Noch nicht richtig. Lies die Erklärung und versuche es erneut.",already:"Dieses Kapitel ist bereits gespeichert. Klicke auf „Kapitel wiederholen“, um es erneut zu üben.",saved:"Kapitel abgeschlossen. Dein Fortschritt wurde gespeichert!",progress:"Abgeschlossen",of:"von",chapters:"Kapiteln",empty:"Wähle links ein Kapitel aus.",language:"Die Sprache des Lehrbuchs entspricht der Sprache der Website."
 },
 en:{
-contents:"Contents",back:"← Back to subjects",open:"Open subject",continue:"Continue",chapter:"CHAPTER",key:"Key idea",diagram:"Position diagram",question:"Knowledge check",mark:"Mark chapter as completed",done:"Chapter completed ✓",repeat:"Review chapter",finishReview:"Finish review",reviewIntro:"Review mode: answer the question again. Your saved progress will not change.",reviewCorrect:"Correct! This is review only. Your progress remains unchanged.",reviewDone:"Review completed. Your progress has not changed.",previous:"← Previous",next:"Next →",answerCorrect:"Correct! Read the explanation, then mark the chapter as completed.",answerWrong:"Not quite. Read the explanation and try again.",already:"This chapter is already saved in your progress. Select “Review chapter” to study it again.",saved:"Chapter completed. Your progress has been saved!",progress:"Completed",of:"of",chapters:"chapters",empty:"Choose a chapter from the contents on the left.",language:"The textbook follows the website language."
+contents:"Contents",back:"← Back to subjects",open:"Open subject",continue:"Continue",closeCourse:"Close course",repeatCourse:"Review course",chapter:"CHAPTER",key:"Key idea",diagram:"Position diagram",question:"Knowledge check",mark:"Mark chapter as completed",done:"Chapter completed ✓",repeat:"Review chapter",finishReview:"Finish review",reviewIntro:"Review mode: answer the question again. Your saved progress will not change.",reviewCorrect:"Correct! This is review only. Your progress remains unchanged.",reviewDone:"Review completed. Your progress has not changed.",previous:"← Previous",next:"Next →",answerCorrect:"Correct! Read the explanation, then mark the chapter as completed.",answerWrong:"Not quite. Read the explanation and try again.",already:"This chapter is already saved in your progress. Select “Review chapter” to study it again.",saved:"Chapter completed. Your progress has been saved!",progress:"Completed",of:"of",chapters:"chapters",empty:"Choose a chapter from the contents on the left.",language:"The textbook follows the website language."
 }
 };
 const schoolCourseIllustrations={
@@ -759,8 +759,12 @@ function renderSchool(){
   renderSchoolBookCover();
   const labels=schoolLabels[activeLanguage]||schoolLabels.ru;
   const courses=schoolCurrentCourses(),progress=readSchoolProgress();
-  const total=courses.reduce((sum,course)=>sum+course.chapters.length,0);
-  const completed=progress.completed.length;
+  // Chapter IDs are shared across RU/DE/EN. Count each known chapter only once,
+  // so the overall total and each course card always use the same source of truth.
+  const allChapterIds=(schoolCurriculum.ru||courses).flatMap(course=>course.chapters.map(chapter=>chapter.id));
+  const completedIds=new Set(progress.completed.filter(id=>allChapterIds.includes(id)));
+  const total=allChapterIds.length;
+  const completed=completedIds.size;
   $("schoolProgressText").textContent=labels.progress+" "+completed+" "+labels.of+" "+total+" "+labels.chapters;
   $("schoolProgressPercent").textContent=Math.round(completed/total*100)+"%";
   $("schoolProgressBar").style.width=(completed/total*100)+"%";
@@ -772,12 +776,12 @@ function renderSchool(){
       card.append(schoolElement("span","school-course-number",String(index+1).padStart(2,"0")+" / 08"));
       card.append(schoolElement("h3","",course.title));
       card.append(schoolElement("p","muted",course.summary));
-      const count=course.chapters.filter(chapter=>progress.completed.includes(chapter.id)).length;
+      const count=course.chapters.filter(chapter=>completedIds.has(chapter.id)).length;
       const progressText=schoolElement("div","school-course-progress",labels.progress+": "+count+" / "+course.chapters.length);
       const bar=schoolElement("div","bar");
       const fill=schoolElement("span","");
       fill.style.width=(count/course.chapters.length*100)+"%";bar.append(fill);
-      const button=schoolElement("button","primary",count?labels.continue:labels.open);
+      const button=schoolElement("button","primary",count===course.chapters.length?labels.repeatCourse:count?labels.continue:labels.open);
       button.addEventListener("click",()=>selectSchoolCourse(course.id));
       card.append(progressText,bar,button);catalog.append(card);
     });
@@ -881,8 +885,16 @@ function renderSchoolChapter(course,chapter){
   const currentIndex=course.chapters.findIndex(x=>x.id===chapter.id);
   const prev=schoolElement("button","",labels.previous);prev.disabled=currentIndex===0;
   prev.addEventListener("click",()=>selectSchoolChapter(course.chapters[currentIndex-1].id));
-  const next=schoolElement("button","",labels.next);next.disabled=currentIndex===course.chapters.length-1;
-  next.addEventListener("click",()=>selectSchoolChapter(course.chapters[currentIndex+1].id));
+  const isLastChapter=currentIndex===course.chapters.length-1;
+  const next=schoolElement("button","",isLastChapter&&done?labels.closeCourse:labels.next);
+  next.disabled=isLastChapter&&!done;
+  next.addEventListener("click",()=>{
+    if(isLastChapter){
+      if(done)returnSchoolCatalog();
+      return;
+    }
+    selectSchoolChapter(course.chapters[currentIndex+1].id);
+  });
   nav.append(prev,next);page.append(nav);
 }
 function answerSchoolQuestion(answerIndex){
@@ -926,7 +938,7 @@ function finishSchoolChapter(){
     $("schoolAnswerFeedback").textContent=labels.answerWrong;
     return;
   }
-  state.completed.push(chapter.id);
+  state.completed=[...new Set([...state.completed,chapter.id])];
   writeSchoolProgress(state);
   $("schoolAnswerFeedback").textContent=labels.saved;
   $("schoolFinishButton").textContent=labels.done;
