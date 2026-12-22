@@ -472,11 +472,27 @@ input,select,textarea{
 .engine-review-item summary{cursor:pointer;font-weight:700;line-height:1.55}
 .engine-review-item p{margin:10px 0;overflow-wrap:anywhere;line-height:1.55}
 .engine-review-item button{margin-top:5px}
+
+/* Simplified direct-access main navigation */
+#nav.nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:18px 0 20px}
+#nav.nav button{min-width:0;min-height:44px;padding:10px 9px;font-size:13px;line-height:1.25;white-space:normal}
+#nav.nav button.active{background:#80643a;border-color:var(--gold);box-shadow:inset 0 0 0 1px #c8a96a55}
+@media(max-width:760px){#nav.nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#nav.nav button{padding:10px 6px;font-size:12px}}
+@media(max-width:420px){#nav.nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="logo">♞</div><div><h1>CHESS ACADEMY</h1><div class="sub">PERSONAL CHESS TRAINING</div></div></div><label class="language-control" aria-label="Язык интерфейса"><span>Язык</span><select id="languageSelect" class="field" onchange="setLanguage(this.value)"><option value="ru">Русский</option><option value="de">Deutsch</option><option value="en">English</option></select></label></header>
-<nav class="nav" id="nav">
-<button class="active" data-view="home">Главная</button><button data-view="play">Играть</button><button data-view="lessons">Уроки</button><button data-view="analysis">Анализ PGN</button><button data-view="progress">Прогресс</button><button data-view="account">Личный кабинет</button>
+<nav class="nav" id="nav" aria-label="Главное меню">
+<button class="active" data-view="home">⌂ Главная</button>
+<button data-view="play">♟ Играть</button>
+<button data-view="lessons">▤ Курсы</button>
+<button data-view="school">📖 Книга</button>
+<button data-view="puzzles">⚡ Задачи</button>
+<button data-view="openings">♜ Дебюты</button>
+<button data-view="practice">◎ Практика</button>
+<button data-view="analysis">⌕ Анализ PGN</button>
+<button data-view="progress">▥ Прогресс</button>
+<button data-view="account">☻ Кабинет</button>
 </nav>
 <section class="view active" id="home"><div class="hero"><div class="eyebrow">ТВОЙ ПУТЬ К ТУРНИРАМ</div><h2>Думай глубже. Играй сильнее.</h2><p class="muted">Персональная шахматная академия: тренировки, тактика, дебютный репертуар и разбор партий.</p><button class="primary" onclick="show('play')">Начать тренировку →</button></div><div class="cards">
 <div class="card"><div class="eyebrow">ОБУЧЕНИЕ</div><div class="num" id="lessonCount">0</div><h3>Уроков пройдено</h3><div class="bar"><span id="lessonBar"></span></div></div>
@@ -1229,7 +1245,7 @@ function show(id){
   const lessonViews=["lessons","school","puzzles","openings","practice"];
   const isLessonView=lessonViews.includes(id);
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===id));
-  document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.view===(isLessonView?"lessons":id)));
+  document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.view===id));
   document.querySelectorAll("[data-lesson-view]").forEach(x=>x.classList.toggle("active",x.dataset.lessonView===id));
   if(id==="play"){renderBoard();startClockTimer();}
   if(id==="progress"){renderArchive();renderAchievements();renderAnalytics();}
