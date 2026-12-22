@@ -2045,7 +2045,8 @@ function transformUci(uci,mode){
 // Keep every coordinate in the teaching text aligned with the transformed board.
 function transformPuzzleText(value,mode){
   if(typeof value!=="string"||mode==="normal")return value;
-  return value.replace(/\b([a-h][1-8])\b/gi,match=>transformSquare(match.toLowerCase(),mode));
+  const withSquares=value.replace(/\b([a-h][1-8])\b/gi,match=>transformSquare(match.toLowerCase(),mode));
+  return withSquares.replace(/\b(вертикаль|горизонталь|линия|файл)\s+([a-h])\b/gi,(match,label,file)=>label+" "+transformSquare(file.toLowerCase()+"1",mode)[0]);
 }
 function buildPuzzleBank(){
   const allTransforms=[["normal","Обычная позиция"],["mirror-files","Зеркально по вертикали"],["mirror-ranks","Зеркально по горизонтали"],["rotate-180","Поворот доски"]];
