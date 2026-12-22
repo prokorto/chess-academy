@@ -1286,7 +1286,7 @@ function deleteLessonNote(index){
 function renderPersonalNotes(){
   const list=$("personalNotesList");if(!list)return;
   list.innerHTML="";
-  const notes=getLessonNotes();
+  const notes=getLessonNotes(),tr=translateAcademyText;
   const saved=Object.entries(notes).filter(([index,note])=>{
     const value=typeof note==="string"?note:(note?.text||"");
     return lessons[Number(index)]&&value.trim();
@@ -1294,21 +1294,21 @@ function renderPersonalNotes(){
   $("cabinetNotesCount").textContent=saved.length;
   if(!saved.length){
     const empty=document.createElement("p");empty.className="muted";
-    empty.textContent="Пока заметок нет. Открой урок, запиши важные мысли — и они появятся здесь.";
+    empty.textContent=tr("Пока заметок нет. Открой урок, запиши важные мысли — и они появятся здесь.");
     list.append(empty);return;
   }
   saved.sort((a,b)=>Number(a[0])-Number(b[0])).forEach(([key,note])=>{
-    const index=Number(key),lesson=lessons[index],value=typeof note==="string"?note:note.text,updated=typeof note==="string"?"":note.updatedAt;
+    const index=Number(key),lesson=getLocalizedLesson(index),value=typeof note==="string"?note:note.text,updated=typeof note==="string"?"":note.updatedAt;
     const card=document.createElement("div");card.className="card personal-note-card";
     const title=document.createElement("b");title.textContent=(index+1)+". "+lesson.title;
     const stamp=document.createElement("small");stamp.className="muted";
-    stamp.textContent=updated?"Изменено: "+new Date(updated).toLocaleString("ru-RU"):"";
-    const area=document.createElement("textarea");area.value=value;area.setAttribute("aria-label","Заметка к уроку "+lesson.title);
+    stamp.textContent=updated?(activeLanguage==="de"?"Bearbeitet: ":activeLanguage==="en"?"Edited: ":"Изменено: ")+new Date(updated).toLocaleString(activeLanguage==="de"?"de-DE":activeLanguage==="en"?"en-GB":"ru-RU"):"";
+    const area=document.createElement("textarea");area.value=value;area.setAttribute("aria-label",tr("Заметка к уроку")+" "+lesson.title);
     const actions=document.createElement("div");actions.className="controls";
-    const save=document.createElement("button");save.className="primary";save.textContent="Сохранить изменения";
+    const save=document.createElement("button");save.className="primary";save.textContent=tr("Сохранить изменения");
     save.addEventListener("click",()=>saveCabinetNote(index,area.value));
-    const open=document.createElement("button");open.textContent="Открыть урок";open.addEventListener("click",()=>openLesson(index));
-    const remove=document.createElement("button");remove.textContent="Удалить";remove.addEventListener("click",()=>deleteLessonNote(index));
+    const open=document.createElement("button");open.textContent=tr("Открыть урок");open.addEventListener("click",()=>openLesson(index));
+    const remove=document.createElement("button");remove.textContent=tr("Удалить");remove.addEventListener("click",()=>deleteLessonNote(index));
     actions.append(save,open,remove);card.append(title,stamp,area,actions);list.append(card);
   });
 }
@@ -2553,6 +2553,8 @@ de:{
 "Контроль центра":"Kontrolle des Zentrums",
 "Безопасность короля":"Königssicherheit",
 "Шах, взятие и угроза":"Schachgebot, Schlagzug und Drohung",
+"Поиск по урокам...":"Lektionen durchsuchen...",
+
 },
 en:{
 "Главная":"Home","Играть":"Play","Уроки":"Lessons","Курсы":"Courses","Книга":"Book","ШАХМАТЫ":"CHESS","От первых правил к турнирному мышлению":"From the first rules to tournament thinking","Собственные объяснения, шахматные диаграммы и практические упражнения на русском, немецком и английском языках.":"Original explanations, chess diagrams and practical exercises in Russian, German and English.","ПЕРСОНАЛЬНАЯ ШАХМАТНАЯ АКАДЕМИЯ":"PERSONAL CHESS ACADEMY","Задачи":"Puzzles","Дебюты":"Openings","Практика":"Practice","Анализ PGN":"PGN Analysis","Прогресс":"Progress","Личный кабинет":"Personal cabinet",
