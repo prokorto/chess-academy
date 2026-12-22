@@ -481,26 +481,31 @@ input,select,textarea{
 .engine-review-item p{margin:10px 0;overflow-wrap:anywhere;line-height:1.55}
 .engine-review-item button{margin-top:5px}
 
-/* Simplified direct-access main navigation */
-#nav.nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:18px 0 20px}
-#nav.nav button{min-width:0;min-height:44px;padding:10px 9px;font-size:13px;line-height:1.25;white-space:normal}
-#nav.nav button.active{background:#80643a;border-color:var(--gold);box-shadow:inset 0 0 0 1px #c8a96a55}
-@media(max-width:760px){#nav.nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#nav.nav button{padding:10px 6px;font-size:12px}}
-@media(max-width:420px){#nav.nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Premium direct-access main navigation */
+#nav.nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:20px 0 24px}
+#nav.nav button{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:58px;padding:11px 12px;border:1px solid #5b4b36;border-radius:14px;background:linear-gradient(145deg,#393126,#29241d);color:#e9dfcc;font-size:14px;font-weight:600;line-height:1.25;letter-spacing:.1px;white-space:normal;box-shadow:0 3px 9px #0002,inset 0 1px #ffffff08;transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+#nav.nav button:hover{background:linear-gradient(145deg,#4a3b29,#33291e);border-color:#a88a55;transform:translateY(-2px);box-shadow:0 7px 16px #0003}
+#nav.nav button.active{background:linear-gradient(135deg,#987746,#735832);border-color:#d6b875;color:#fff4dc;box-shadow:inset 0 0 0 1px #f0d18a55,0 4px 13px #0003}
+#nav .nav-icon{display:inline-grid;place-items:center;flex:0 0 auto;width:25px;height:25px;font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans",sans-serif;font-size:23px;line-height:1;color:#d9bd80}
+#nav button.active .nav-icon{color:#fff0c8}
+#nav .nav-label{min-width:0}
+@media(max-width:760px){#nav.nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#nav.nav button{min-height:57px;padding:10px 7px;font-size:13px;gap:7px}#nav .nav-icon{width:24px;height:24px;font-size:23px}}
+@media(max-width:420px){#nav.nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#nav.nav button{min-height:62px;padding:11px 8px;font-size:14px}#nav .nav-icon{font-size:25px;width:27px;height:27px}}
+@media(prefers-reduced-motion:reduce){#nav.nav button{transition:none}}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="logo">♞</div><div><h1>CHESS ACADEMY</h1><div class="sub">PERSONAL CHESS TRAINING</div></div></div><label class="language-control" aria-label="Язык интерфейса"><span>Язык</span><select id="languageSelect" class="field" onchange="setLanguage(this.value)"><option value="ru">Русский</option><option value="de">Deutsch</option><option value="en">English</option></select></label></header>
 <nav class="nav" id="nav" aria-label="Главное меню">
-<button class="active" data-view="home">⌂ Главная</button>
-<button data-view="play">♟ Играть</button>
-<button data-view="lessons">▤ Курсы</button>
-<button data-view="school">📖 Книга</button>
-<button data-view="puzzles">⚡ Задачи</button>
-<button data-view="openings">♜ Дебюты</button>
-<button data-view="practice">◎ Практика</button>
-<button data-view="analysis">⌕ Анализ PGN</button>
-<button data-view="progress">▥ Прогресс</button>
-<button data-view="account">☻ Кабинет</button>
+<button class="active" data-view="home"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">Главная</span></button>
+<button data-view="play"><span class="nav-icon" aria-hidden="true">♟</span><span class="nav-label">Играть</span></button>
+<button data-view="lessons"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label">Курсы</span></button>
+<button data-view="school"><span class="nav-icon" aria-hidden="true">📖</span><span class="nav-label">Книга</span></button>
+<button data-view="puzzles"><span class="nav-icon" aria-hidden="true">⚡</span><span class="nav-label">Задачи</span></button>
+<button data-view="openings"><span class="nav-icon" aria-hidden="true">♜</span><span class="nav-label">Дебюты</span></button>
+<button data-view="practice"><span class="nav-icon" aria-hidden="true">◎</span><span class="nav-label">Практика</span></button>
+<button data-view="analysis"><span class="nav-icon" aria-hidden="true">⌕</span><span class="nav-label">Анализ PGN</span></button>
+<button data-view="progress"><span class="nav-icon" aria-hidden="true">▥</span><span class="nav-label">Прогресс</span></button>
+<button data-view="account"><span class="nav-icon" aria-hidden="true">☻</span><span class="nav-label">Кабинет</span></button>
 </nav>
 <section class="view active" id="home"><div class="hero"><div class="eyebrow">ТВОЙ ПУТЬ К ТУРНИРАМ</div><h2>Думай глубже. Играй сильнее.</h2><p class="muted">Персональная шахматная академия: тренировки, тактика, дебютный репертуар и разбор партий.</p><button class="primary" onclick="show('play')">Начать тренировку →</button></div><div class="cards">
 <div class="card"><div class="eyebrow">ОБУЧЕНИЕ</div><div class="num" id="lessonCount">0</div><h3>Уроков пройдено</h3><div class="bar"><span id="lessonBar"></span></div></div>
