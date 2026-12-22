@@ -632,6 +632,24 @@ en:{
 contents:"Contents",back:"← Back to subjects",open:"Open subject",continue:"Continue",chapter:"CHAPTER",key:"Key idea",diagram:"Position diagram",question:"Knowledge check",mark:"Mark chapter as completed",done:"Chapter completed ✓",previous:"← Previous",next:"Next →",answerCorrect:"Correct! Read the explanation, then mark the chapter as completed.",answerWrong:"Not quite. Read the explanation and try again.",already:"This chapter is already saved in your progress. You can review it anytime.",saved:"Chapter completed. Your progress has been saved!",progress:"Completed",of:"of",chapters:"chapters",empty:"Choose a chapter from the contents on the left.",language:"The textbook language follows the website language."
 }
 };
+const schoolCourseIllustrations={
+  rules:{fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",caption:{ru:"Начальная позиция: знакомство с доской и фигурами.",de:"Die Anfangsstellung: Brett und Figuren kennenlernen.",en:"The starting position: learning the board and pieces."}},
+  tactics:{fen:"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",caption:{ru:"Развитие фигур и первые тактические возможности.",de:"Figurenentwicklung und erste taktische Möglichkeiten.",en:"Piece development and the first tactical opportunities."}},
+  openings:{fen:"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",caption:{ru:"Открытый дебют: центр и развитие фигур.",de:"Offene Eröffnung: Zentrum und Figurenentwicklung.",en:"Open opening: the centre and piece development."}},
+  middlegame:{fen:"r1bq1rk1/ppp2ppp/2n1pn2/3p4/3P4/2PBPN2/PP3PPP/R1BQ1RK1 w - - 0 1",caption:{ru:"Пример миттельшпиля: пешечная структура и активность фигур.",de:"Beispiel für das Mittelspiel: Bauernstruktur und Figurenaktivität.",en:"A middlegame example: pawn structure and piece activity."}},
+  endgames:{fen:"8/8/8/4k3/4P3/4K3/8/8 w - - 0 1",caption:{ru:"Пешечное окончание: король помогает своей пешке.",de:"Bauernendspiel: Der König unterstützt seinen Bauern.",en:"Pawn ending: the king supports its pawn."}},
+  "master-games":{fen:"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",caption:{ru:"Учебная позиция для самостоятельного разбора.",de:"Eine Lernstellung für die eigene Analyse.",en:"A study position for independent analysis."}},
+  history:{fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",caption:{ru:"Классическая начальная позиция современной игры.",de:"Die klassische Anfangsstellung des modernen Schachs.",en:"The classic starting position of modern chess."}},
+  glossary:{fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",caption:{ru:"Поля, координаты и запись шахматной партии.",de:"Felder, Koordinaten und Schachnotation.",en:"Squares, coordinates and chess notation."}}
+};
+function renderSchoolBookCover(){
+  const target=$("schoolBookCoverBoard");if(!target)return;
+  target.innerHTML="";
+  const illustration=schoolCourseIllustrations.openings;
+  const figure=renderSchoolDiagram(illustration.fen,"");
+  if(figure){figure.classList.add("school-cover-diagram");target.append(figure);}
+}
+
 function readSchoolProgress(){
   try{
     const state=JSON.parse(localStorage.getItem("caSchoolProgress")||"null");
@@ -651,6 +669,7 @@ function schoolElement(tag,className,text){
   return element;
 }
 function renderSchool(){
+  renderSchoolBookCover();
   const labels=schoolLabels[activeLanguage]||schoolLabels.ru;
   const courses=schoolCurrentCourses(),progress=readSchoolProgress();
   const total=courses.reduce((sum,course)=>sum+course.chapters.length,0);
@@ -738,8 +757,12 @@ function renderSchoolChapter(course,chapter){
     block.append(schoolElement("h3","",section.heading),schoolElement("p","",section.body));
     page.append(block);
   });
-  if(chapter.fen){
-    const diagram=renderSchoolDiagram(chapter.fen,chapter.diagram);
+  const illustration=chapter.fen
+    ? {fen:chapter.fen,caption:chapter.diagram||""}
+    : schoolCourseIllustrations[course.id];
+  if(illustration?.fen){
+    const courseCaption=illustration.caption?.[activeLanguage]||illustration.caption?.ru||"";
+    const diagram=renderSchoolDiagram(illustration.fen,chapter.diagram||courseCaption);
     if(diagram){page.append(schoolElement("h3","",labels.diagram),diagram);}
   }
   const takeaway=schoolElement("div","school-rule");
@@ -813,12 +836,17 @@ function finishSchoolChapter(){
 }
 
 function show(id){
+  const lessonViews=["lessons","school","puzzles","openings","practice"];
+  const isLessonView=lessonViews.includes(id);
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===id));
-  document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.view===id));
+  document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.view===(isLessonView?"lessons":id)));
+  document.querySelectorAll("[data-lesson-view]").forEach(x=>x.classList.toggle("active",x.dataset.lessonView===id));
   if(id==="play"){renderBoard();startClockTimer();}
   if(id==="progress"){renderArchive();renderAchievements();renderAnalytics();}
   if(id==="account")renderPersonalCabinet();
   if(id==="school")renderSchool();
+  if(id==="openings"){renderOpenings();renderOpeningStudySelect();}
+  if(id==="lessons")renderLessons();
 }
 $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-view]');if(b)show(b.dataset.view)});
 function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderSchool();renderOpenings();renderOpeningStudySelect();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics()}
@@ -2219,8 +2247,8 @@ Object.assign(window, {
 
 const uiTranslations={
 de:{
-"Главная":"Startseite","Играть":"Spielen","Уроки":"Lektionen","Задачи":"Aufgaben","Дебюты":"Eröffnungen","Практика":"Training","Анализ PGN":"PGN-Analyse","Прогресс":"Fortschritt","Личный кабинет":"Mein Bereich",
-"Язык":"Sprache","Шахматная школа":"Schachschule","Последовательный учебник из восьми направлений: читай главы, изучай диаграммы, отвечай на вопросы и сохраняй пройденный материал.":"Ein strukturiertes Lehrbuch mit acht Themen: Lies Kapitel, studiere Diagramme, beantworte Fragen und speichere deinen Fortschritt.","Язык учебника совпадает с языком сайта. Переключай русский, English или Deutsch в меню вверху.":"Die Sprache des Lehrbuchs entspricht der Sprache der Website. Wähle oben Russisch, Englisch oder Deutsch.","ТВОЙ ПУТЬ К ТУРНИРАМ":"DEIN WEG ZUM TURNIER","Думай глубже. Играй сильнее.":"Denke tiefer. Spiele stärker.","Персональная шахматная академия: тренировки, тактика, дебютный репертуар и разбор партий.":"Deine persönliche Schachakademie: Training, Taktik, Eröffnungen und Partienanalyse.","Начать тренировку →":"Training starten →",
+"Главная":"Startseite","Играть":"Spielen","Уроки":"Lektionen","Курсы":"Kurse","Книга":"Buch","ШАХМАТЫ":"SCHACH","От первых правил к турнирному мышлению":"Von den ersten Regeln zum Turnierschach","Собственные объяснения, шахматные диаграммы и практические упражнения на русском, немецком и английском языках.":"Eigene Erklärungen, Schachdiagramme und praktische Übungen auf Russisch, Deutsch und Englisch.","ПЕРСОНАЛЬНАЯ ШАХМАТНАЯ АКАДЕМИЯ":"PERSÖNLICHE SCHACHAKADEMIE","Задачи":"Aufgaben","Дебюты":"Eröffnungen","Практика":"Training","Анализ PGN":"PGN-Analyse","Прогресс":"Fortschritt","Личный кабинет":"Mein Bereich",
+"Язык":"Sprache","Шахматная школа":"Schachschule","Шахматы":"Schach","Учебник шахмат":"Schachlehrbuch","Последовательный учебник из восьми направлений: читай главы, изучай диаграммы, отвечай на вопросы и сохраняй пройденный материал.":"Ein strukturiertes Lehrbuch mit acht Themen: Lies Kapitel, studiere Diagramme, beantworte Fragen und speichere deinen Fortschritt.","Язык учебника совпадает с языком сайта. Переключай русский, English или Deutsch в меню вверху.":"Die Sprache des Lehrbuchs entspricht der Sprache der Website. Wähle oben Russisch, Englisch oder Deutsch.","ТВОЙ ПУТЬ К ТУРНИРАМ":"DEIN WEG ZUM TURNIER","Думай глубже. Играй сильнее.":"Denke tiefer. Spiele stärker.","Персональная шахматная академия: тренировки, тактика, дебютный репертуар и разбор партий.":"Deine persönliche Schachakademie: Training, Taktik, Eröffnungen und Partienanalyse.","Начать тренировку →":"Training starten →",
 "ОБУЧЕНИЕ":"LERNEN","Уроков пройдено":"Abgeschlossene Lektionen","ТАКТИКА":"TAKTIK","Решено задач":"Gelöste Aufgaben","Тренировочных партий":"Trainingspartien","Турнирная подготовка":"Turniervorbereitung","Системная работа над качеством решений.":"Systematisch bessere Entscheidungen treffen.","Продолжить обучение":"Weiterlernen",
 "УРОК":"LEKTION","Активность фигур":"Aktivität der Figuren","Как улучшать положение фигур и создавать угрозы.":"Figuren verbessern und Drohungen aufbauen.","Открыть урок":"Lektion öffnen","Вилка конём":"Springergabel","Найди ход, который создаёт две угрозы одновременно.":"Finde den Zug, der zwei Drohungen gleichzeitig schafft.","Решать задачи":"Aufgaben lösen","Партия против компьютера":"Partie gegen den Computer","Играй белыми против простого встроенного бота.":"Spiele Weiß gegen den eingebauten Trainingsbot.","Начать партию":"Partie starten",
 "Игровая доска":"Spielbrett","Назад":"Zurück","Новая партия":"Neue Partie","Перевернуть":"Brett drehen","Копировать PGN":"PGN kopieren","Ход белых":"Weiß am Zug","Режим игры":"Spielmodus","Игра вдвоём на одном устройстве":"Zwei Spieler an einem Gerät","Против компьютера · Stockfish":"Gegen den Computer · Stockfish","Сила компьютера":"Spielstärke des Computers","Новичок":"Anfänger","Любитель":"Gelegenheitsspieler","Клубный уровень":"Vereinsniveau","Сильный":"Stark","Максимальная сила":"Maximale Stärke","Вариант партии":"Spielvariante","Классические шахматы":"Klassisches Schach","Три шаха":"Drei-Schach","Король горы":"King of the Hill","Контроль времени":"Bedenkzeit","Без часов":"Ohne Uhr","БЕЛЫЕ":"WEISS","ЧЁРНЫЕ":"SCHWARZ",
@@ -2238,8 +2266,8 @@ de:{
 "Показать техническую позицию (FEN)":"Technische Stellung anzeigen (FEN)","Показывать заметки":"Notizen anzeigen","Позиция восстановлена. Найди лучший ход.":"Stellung zurückgesetzt. Finde den besten Zug.","Забег окончен. Можно начать новый или вернуться к адаптивной тренировке.":"Lauf beendet. Du kannst einen neuen starten oder zum adaptiven Training zurückkehren."
 },
 en:{
-"Главная":"Home","Играть":"Play","Уроки":"Lessons","Задачи":"Puzzles","Дебюты":"Openings","Практика":"Practice","Анализ PGN":"PGN Analysis","Прогресс":"Progress","Личный кабинет":"Personal cabinet",
-"Язык":"Language","Шахматная школа":"Chess School","Последовательный учебник из восьми направлений: читай главы, изучай диаграммы, отвечай на вопросы и сохраняй пройденный материал.":"A structured textbook with eight subjects: read chapters, study diagrams, answer questions and save your progress.","Язык учебника совпадает с языком сайта. Переключай русский, English или Deutsch в меню вверху.":"The textbook follows the website language. Choose Russian, English or German in the selector above.","ТВОЙ ПУТЬ К ТУРНИРАМ":"YOUR ROAD TO TOURNAMENTS","Думай глубже. Играй сильнее.":"Think deeper. Play stronger.","Персональная шахматная академия: тренировки, тактика, дебютный репертуар и разбор партий.":"Your personal chess academy: training, tactics, opening repertoire and game analysis.","Начать тренировку →":"Start training →",
+"Главная":"Home","Играть":"Play","Уроки":"Lessons","Курсы":"Courses","Книга":"Book","ШАХМАТЫ":"CHESS","От первых правил к турнирному мышлению":"From the first rules to tournament thinking","Собственные объяснения, шахматные диаграммы и практические упражнения на русском, немецком и английском языках.":"Original explanations, chess diagrams and practical exercises in Russian, German and English.","ПЕРСОНАЛЬНАЯ ШАХМАТНАЯ АКАДЕМИЯ":"PERSONAL CHESS ACADEMY","Задачи":"Puzzles","Дебюты":"Openings","Практика":"Practice","Анализ PGN":"PGN Analysis","Прогресс":"Progress","Личный кабинет":"Personal cabinet",
+"Язык":"Language","Шахматная школа":"Chess School","Шахматы":"Chess","Учебник шахмат":"Chess textbook","Последовательный учебник из восьми направлений: читай главы, изучай диаграммы, отвечай на вопросы и сохраняй пройденный материал.":"A structured textbook with eight subjects: read chapters, study diagrams, answer questions and save your progress.","Язык учебника совпадает с языком сайта. Переключай русский, English или Deutsch в меню вверху.":"The textbook follows the website language. Choose Russian, English or German in the selector above.","ТВОЙ ПУТЬ К ТУРНИРАМ":"YOUR ROAD TO TOURNAMENTS","Думай глубже. Играй сильнее.":"Think deeper. Play stronger.","Персональная шахматная академия: тренировки, тактика, дебютный репертуар и разбор партий.":"Your personal chess academy: training, tactics, opening repertoire and game analysis.","Начать тренировку →":"Start training →",
 "ОБУЧЕНИЕ":"LEARNING","Уроков пройдено":"Lessons completed","ТАКТИКА":"TACTICS","Решено задач":"Puzzles solved","Тренировочных партий":"Training games","Турнирная подготовка":"Tournament preparation","Системная работа над качеством решений.":"Systematic work on decision quality.","Продолжить обучение":"Continue learning",
 "УРОК":"LESSON","Активность фигур":"Piece activity","Как улучшать положение фигур и создавать угрозы.":"Improve your pieces and create threats.","Открыть урок":"Open lesson","Вилка конём":"Knight fork","Найди ход, который создаёт две угрозы одновременно.":"Find the move that creates two threats at once.","Решать задачи":"Solve puzzles","Партия против компьютера":"Game against the computer","Играй белыми против простого встроенного бота.":"Play White against the built-in training bot.","Начать партию":"Start a game",
 "Игровая доска":"Game board","Назад":"Back","Новая партия":"New game","Перевернуть":"Flip board","Копировать PGN":"Copy PGN","Ход белых":"White to move","Режим игры":"Game mode","Игра вдвоём на одном устройстве":"Two players on one device","Против компьютера · Stockfish":"Play against Stockfish","Сила компьютера":"Computer strength","Новичок":"Beginner","Любитель":"Casual","Клубный уровень":"Club level","Сильный":"Strong","Максимальная сила":"Maximum strength","Вариант партии":"Game variant","Классические шахматы":"Standard chess","Три шаха":"Three-check","Король горы":"King of the Hill","Контроль времени":"Time control","Без часов":"No clock","БЕЛЫЕ":"WHITE","ЧЁРНЫЕ":"BLACK",
