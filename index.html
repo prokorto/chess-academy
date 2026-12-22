@@ -76,6 +76,14 @@
 .opening-filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .opening-filters .field{margin:0;min-width:170px;flex:1}
 .opening-quiz{margin-bottom:14px}
+.opening-study{margin:14px 0}
+.opening-study[hidden]{display:none}
+.opening-study-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.opening-study-controls .field{flex:1;min-width:170px;margin:0}
+.opening-study-board{width:min(100%,520px);margin:14px auto}
+.opening-study-board .sq{font-size:clamp(22px,5vw,48px)}
+@media(max-width:600px){.opening-study-controls{align-items:stretch}.opening-study-controls .field{width:100%;flex-basis:100%}}
+
 .opening-quiz[hidden]{display:none}
 .opening-card .opening-line{font-family:monospace;font-size:13px;overflow-wrap:anywhere}
 .opening-card .opening-plan{min-height:44px}
@@ -230,6 +238,29 @@
   <p id="openingQuizFeedback" class="status">Выбери название дебюта.</p>
   <p id="openingQuizExplanation" class="muted" hidden></p>
   <div class="controls"><button onclick="nextOpeningQuiz()">Следующий вопрос →</button><button onclick="closeOpeningQuiz()">Закрыть тренажёр</button></div>
+</div>
+<div class="card opening-study" id="openingStudyPanel" hidden>
+  <div class="puzzle-meta"><span class="pill">ТРЕНИРОВКА РЕПЕРТУАРА</span><span class="pill" id="openingStudyProgress">0 / 0 ходов</span></div>
+  <h3 id="openingStudyTitle">Разучивание дебюта</h3>
+  <p class="muted">Сайт автоматически сделает ходы соперника. Твоя задача — вспомнить и сыграть следующий ход выбранного цвета.</p>
+  <div class="opening-study-controls">
+    <select id="openingStudySelect" class="field" aria-label="Выбор дебюта"></select>
+    <select id="openingStudySide" class="field" aria-label="Сторона для тренировки">
+      <option value="w">Разучивать за белых</option>
+      <option value="b">Разучивать за чёрных</option>
+    </select>
+    <button class="primary" onclick="startOpeningStudy()">Начать разучивание</button>
+  </div>
+  <div class="board opening-study-board" id="openingStudyBoard" aria-label="Доска тренажёра дебютов"></div>
+  <p id="openingStudyStatus" class="status" aria-live="polite">Выбери дебют и сторону, затем начни тренировку.</p>
+  <p id="openingStudyPlan" class="muted"></p>
+  <div class="controls">
+    <button onclick="hintOpeningStudy()">Подсказка</button>
+    <button onclick="showOpeningStudyMove()">Показать ход</button>
+    <button onclick="restartOpeningStudy()">Начать заново</button>
+    <button onclick="closeOpeningStudy()">Закрыть</button>
+  </div>
+  <p id="openingStudyStats" class="muted"></p>
 </div>
 <div class="cards" id="openingCards"></div>
 </section>
@@ -399,6 +430,7 @@ const openingSeeds=[
 ];
 let openings=[];
 let openingQuizCurrent=null,openingQuizSolved=false,openingQuizStep=0;
+let openingStudyCurrent=null,openingStudyGame=null,openingStudyMoves=[],openingStudyIndex=0,openingStudySide="w",openingStudySelected=null,openingStudyErrors=0,openingStudyHintLevel=0,openingStudyComplete=false,openingStudyAssisted=false;
 const puzzleSeeds=[
   {id:"queen-mate",title:"Мат ферзём",theme:"Мат в один ход",level:"Начальный",type:"mate",fen:"k7/8/1QK5/8/8/8/8/8 w - - 0 1",move:"b6b7",prompt:"Найди мат в один ход. Белые ходят.",explanation:"Ферзь ставит короля под шах. Поля отхода перекрыты, а ферзя защищает король."},
   {id:"back-rank-mate",title:"Мат по последней линии",theme:"Мат в один ход",level:"Средний",type:"mate",fen:"6k1/5ppp/8/5K2/8/8/4Q3/8 w - - 0 1",move:"e2e8",prompt:"Найди мат в один ход. Обрати внимание на ограниченное пространство вокруг чёрного короля.",explanation:"Ферзь вторгается на восьмую горизонталь. Пешки чёрных ограничивают короля и не дают ему уйти от шаха."},
@@ -442,7 +474,7 @@ function show(id){
   if(id==="account")renderPersonalCabinet();
 }
 $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-view]');if(b)show(b.dataset.view)});
-function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderOpenings();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics()}
+function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderOpenings();renderOpeningStudySelect();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics()}
 
 function snapshotVariant(){variantHistory.push({winner:variantWinner,reason:variantEndReason,checks:{...threeCheckCount}});}
 function snapshotClock(){clockHistory.push({ms:{...clockMs},active:clockActiveColor,enabled:clockEnabled,increment:clockIncrementMs});}
@@ -878,10 +910,147 @@ function renderOpenings(){
     const line=document.createElement("p");line.className="opening-line";line.textContent=o.line;
     const plan=document.createElement("p");plan.className="muted opening-plan";plan.textContent=o.plan;
     const button=document.createElement("button");button.className="primary";button.textContent="Открыть линию на доске";button.onclick=()=>loadOpening(o.line);
-    card.append(tag,title,line,plan,button);target.append(card);
+    const studyButton=document.createElement("button");studyButton.textContent="Разучить на доске";studyButton.onclick=()=>studyOpening(o.id);
+    card.append(tag,title,line,plan,button,studyButton);target.append(card);
   });
   $("openingCount").textContent="Показано "+visible.length+" из "+openings.length+" дебютов · "+(side==="all"?"все стороны":side==="white"?"за белых":"за чёрных");
 }
+function renderOpeningStudySelect(){
+  const select=$("openingStudySelect");if(!select)return;
+  const state=readOpeningProgress(),now=Date.now();
+  const ordered=openings.slice().sort((a,b)=>{
+    const ta=state.training[a.id]||{},tb=state.training[b.id]||{};
+    const adue=!ta.nextReview||ta.nextReview<=now?0:1,bdue=!tb.nextReview||tb.nextReview<=now?0:1;
+    return adue-bdue||(ta.completed||0)-(tb.completed||0);
+  });
+  const previous=select.value;
+  select.innerHTML="";
+  ordered.forEach(item=>{
+    const option=document.createElement("option");option.value=item.id;
+    const record=state.training[item.id]||{};
+    option.textContent=item.name+(record.completed?" · повторений: "+record.completed:" · ещё не разучен");
+    select.append(option);
+  });
+  if(ordered.some(item=>item.id===previous))select.value=previous;
+  renderOpeningStudyStats();
+}
+function renderOpeningStudyStats(){
+  const target=$("openingStudyStats");if(!target)return;
+  const state=readOpeningProgress(),values=Object.values(state.training||{});
+  const completed=values.reduce((sum,item)=>sum+(item.completed||0),0);
+  const errors=values.reduce((sum,item)=>sum+(item.errors||0),0);
+  const learned=values.filter(item=>(item.completed||0)>0).length;
+  target.textContent="Разучено дебютов: "+learned+" из "+openings.length+" · Повторений: "+completed+" · Ошибок в тренировках: "+errors+".";
+}
+function studyOpening(id){
+  const select=$("openingStudySelect");
+  if(select)select.value=id;
+  $("openingStudyPanel").hidden=false;
+  startOpeningStudy();
+  $("openingStudyPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function startOpeningStudy(){
+  const id=$("openingStudySelect").value;
+  const item=openings.find(o=>o.id===id);
+  if(!item){$("openingStudyStatus").textContent="Не удалось найти выбранный дебют.";return;}
+  openingStudyCurrent=item;
+  openingStudySide=$("openingStudySide").value;
+  openingStudyMoves=item.moves.map(move=>({...move}));
+  openingStudyIndex=0;openingStudySelected=null;openingStudyErrors=0;openingStudyHintLevel=0;openingStudyComplete=false;openingStudyAssisted=false;
+  openingStudyGame=new Chess();
+  $("openingStudyTitle").textContent=item.name+" · "+(openingStudySide==="w"?"за белых":"за чёрных");
+  $("openingStudyPlan").textContent="Идея дебюта: "+item.plan;
+  $("openingStudyPanel").hidden=false;
+  advanceOpeningStudy();
+}
+function advanceOpeningStudy(){
+  if(!openingStudyGame||!openingStudyCurrent)return;
+  while(openingStudyIndex<openingStudyMoves.length&&openingStudyMoves[openingStudyIndex].color!==openingStudySide){
+    const reply=openingStudyMoves[openingStudyIndex];
+    const applied=openingStudyGame.move({from:reply.from,to:reply.to,promotion:reply.promotion});
+    if(!applied){$("openingStudyStatus").textContent="Не удалось воспроизвести ход "+reply.san+". Проверь линию дебюта.";return;}
+    openingStudyIndex++;
+  }
+  openingStudySelected=null;openingStudyHintLevel=0;renderOpeningStudyBoard();
+  $("openingStudyProgress").textContent=Math.min(openingStudyIndex,openingStudyMoves.length)+" / "+openingStudyMoves.length+" ходов";
+  if(openingStudyIndex>=openingStudyMoves.length){
+    completeOpeningStudy();return;
+  }
+  const expected=openingStudyMoves[openingStudyIndex];
+  const moveNo=Math.floor(openingStudyIndex/2)+1;
+  $("openingStudyStatus").textContent="Твой ход: "+moveNo+". "+(openingStudySide==="w"?"Белые":"Чёрные")+". Найди следующий ход в этой позиции.";
+}
+function renderOpeningStudyBoard(){
+  const board=$("openingStudyBoard");if(!board||!openingStudyGame)return;
+  board.innerHTML="";
+  for(let row=0;row<8;row++)for(let file=0;file<8;file++){
+    const rank=8-row,square="abcdefgh"[file]+rank,piece=openingStudyGame.get(square),button=document.createElement("button");
+    button.type="button";button.className="sq "+((row+file)%2?"dark":"light");
+    if(openingStudySelected===square)button.classList.add("sel");
+    if(openingStudySelected&&openingStudyGame.moves({square:openingStudySelected,verbose:true}).some(move=>move.to===square))button.classList.add(piece?"capture":"target");
+    if(piece)appendPieceGlyph(button,piece,square);
+    if(file===0){const c=document.createElement("span");c.className="coord";c.textContent=rank;button.append(c);}
+    if(row===7){const c=document.createElement("span");c.className="coord file";c.textContent="abcdefgh"[file];button.append(c);}
+    button.onclick=()=>clickOpeningStudySquare(square);
+    board.append(button);
+  }
+}
+function clickOpeningStudySquare(square){
+  if(!openingStudyGame||openingStudyComplete)return;
+  const piece=openingStudyGame.get(square);
+  if(!openingStudySelected){
+    if(piece&&piece.color===openingStudySide){openingStudySelected=square;renderOpeningStudyBoard();}
+    return;
+  }
+  const choices=openingStudyGame.moves({square:openingStudySelected,verbose:true}).filter(move=>move.to===square);
+  if(!choices.length){
+    if(piece&&piece.color===openingStudySide)openingStudySelected=square;else openingStudySelected=null;
+    renderOpeningStudyBoard();return;
+  }
+  const expected=openingStudyMoves[openingStudyIndex],candidate=choices.find(move=>move.from===expected.from&&move.to===expected.to&&(move.promotion||"") === (expected.promotion||""));
+  if(!candidate){
+    openingStudyErrors++;
+    $("openingStudyStatus").textContent="Это легальный ход, но не тот ход из выбранного репертуара. Посмотри на план и попробуй ещё раз.";
+    openingStudySelected=null;renderOpeningStudyBoard();return;
+  }
+  const played=openingStudyGame.move({from:candidate.from,to:candidate.to,promotion:candidate.promotion});
+  openingStudyIndex++;openingStudySelected=null;
+  $("openingStudyStatus").textContent="Верно: "+played.san+".";
+  advanceOpeningStudy();
+}
+function hintOpeningStudy(){
+  if(!openingStudyGame||openingStudyComplete||openingStudyIndex>=openingStudyMoves.length)return;
+  const move=openingStudyMoves[openingStudyIndex];openingStudyHintLevel++;
+  openingStudyAssisted=true;
+  $("openingStudyStatus").textContent=openingStudyHintLevel===1
+    ?"Подсказка: нужная фигура находится на поле "+move.from+"."
+    :"Подсказка: сыграй "+move.san+" ("+move.from+"–"+move.to+").";
+}
+function showOpeningStudyMove(){
+  if(!openingStudyGame||openingStudyComplete||openingStudyIndex>=openingStudyMoves.length)return;
+  const move=openingStudyMoves[openingStudyIndex],played=openingStudyGame.move({from:move.from,to:move.to,promotion:move.promotion});
+  if(!played)return;
+  openingStudyAssisted=true;openingStudyIndex++;openingStudySelected=null;
+  $("openingStudyStatus").textContent="Показан ход: "+played.san+". Постарайся запомнить его идею.";
+  advanceOpeningStudy();
+}
+function restartOpeningStudy(){if(openingStudyCurrent)startOpeningStudy();}
+function completeOpeningStudy(){
+  if(openingStudyComplete)return;
+  openingStudyComplete=true;openingStudySelected=null;renderOpeningStudyBoard();
+  const state=readOpeningProgress();state.training=state.training||{};
+  const record=state.training[openingStudyCurrent.id]||{attempts:0,completed:0,errors:0,assisted:0,nextReview:0};
+  record.attempts++;record.completed++;record.errors+=openingStudyErrors;
+  if(openingStudyAssisted)record.assisted++;
+  const interval=openingStudyErrors>0||openingStudyAssisted?24*60*60*1000:record.completed>=3?7*24*60*60*1000:3*24*60*60*1000;
+  record.nextReview=Date.now()+interval;
+  state.training[openingStudyCurrent.id]=record;writeOpeningProgress(state);
+  $("openingStudyStatus").textContent="Отлично! Ты воспроизвёл всю линию "+openingStudyCurrent.name+". Повтори её позже, чтобы закрепить.";
+  $("openingStudyProgress").textContent=openingStudyMoves.length+" / "+openingStudyMoves.length+" · ГОТОВО";
+  renderOpeningStudyStats();renderOpeningStudySelect();
+}
+function closeOpeningStudy(){$("openingStudyPanel").hidden=true;}
+
 function buildOpeningLibrary(){
   const valid=[];
   for(const item of openingSeeds){
@@ -937,9 +1106,12 @@ function answerOpeningQuiz(id){
 }
 function closeOpeningQuiz(){$("openingQuizPanel").hidden=true;}
 function readOpeningProgress(){
-  try{const state=JSON.parse(localStorage.getItem("caOpeningProgress")||"null");if(state&&state.records)return state;}
-  catch(error){console.warn("Opening progress could not be read",error);}
-  return {step:0,correct:0,wrong:0,records:{}};
+  const defaults={step:0,correct:0,wrong:0,records:{},training:{}};
+  try{
+    const state=JSON.parse(localStorage.getItem("caOpeningProgress")||"null");
+    if(state&&state.records)return {...defaults,...state,training:state.training||{}};
+  }catch(error){console.warn("Opening progress could not be read",error);}
+  return defaults;
 }
 function writeOpeningProgress(state){localStorage.setItem("caOpeningProgress",JSON.stringify(state));}
 function transformSquare(square,mode){
@@ -1638,7 +1810,7 @@ function botMode(){return $('mode').value==='bot'}
 Object.assign(window, {
   show, newGame, openLesson, completeLesson, nextPuzzle, hintPuzzle, resetTacticPuzzle, createCustomPuzzle, deleteCustomPuzzle, setPuzzleMode, setPuzzleTheme, startPuzzleRush, stopPuzzleRush,
   undo, resetGame, flipBoard, copyPGN, completePromotion, cancelPromotion, checkStockfish, analyzePGNwithEngine, loadEngineReviewPosition,
-  loadOpening, startOpeningQuiz, nextOpeningQuiz, answerOpeningQuiz, closeOpeningQuiz, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, loadCustomFen, copyCurrentFEN, loadEndgame, startVisionTrainer, stopVisionTrainer, visionSquareClick, loadArchivedGame, copyArchivePGN, renderArchive, renderAchievements, renderAnalytics, saveProfile, exportData, importData, setLanguage, checkLessonAnswer, saveLessonNote, saveCabinetNote, deleteLessonNote, renderPersonalCabinet
+  loadOpening, startOpeningQuiz, nextOpeningQuiz, answerOpeningQuiz, closeOpeningQuiz, renderOpeningStudySelect, renderOpeningStudyStats, studyOpening, startOpeningStudy, advanceOpeningStudy, renderOpeningStudyBoard, clickOpeningStudySquare, hintOpeningStudy, showOpeningStudyMove, restartOpeningStudy, completeOpeningStudy, closeOpeningStudy, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, loadCustomFen, copyCurrentFEN, loadEndgame, startVisionTrainer, stopVisionTrainer, visionSquareClick, loadArchivedGame, copyArchivePGN, renderArchive, renderAchievements, renderAnalytics, saveProfile, exportData, importData, setLanguage, checkLessonAnswer, saveLessonNote, saveCabinetNote, deleteLessonNote, renderPersonalCabinet
 });
 
 const uiTranslations={
@@ -1652,7 +1824,7 @@ de:{
 "Академия · учебный путь":"Akademie · Lernpfad","Четыре уровня обучения: от основ до турнирной подготовки. В каждом уроке есть объяснение и контрольный вопрос.":"Vier Lernstufen – von den Grundlagen bis zur Turniervorbereitung. Jede Lektion enthält eine Erklärung und eine Wissensfrage.","Все уровни":"Alle Stufen","Начальный":"Anfänger","Средний":"Mittelstufe","Продвинутый":"Fortgeschritten","Турнирный":"Turnierniveau","Выбери урок":"Lektion auswählen","Прочитай объяснение, ответь на вопрос и сохрани урок в своём прогрессе.":"Lies die Erklärung, beantworte die Frage und speichere die Lektion in deinem Fortschritt.",
 "Тактическая тренировка":"Taktiktraining","Адаптивная":"Adaptiv","Рейтинговая":"Wertung","Задача дня":"Aufgabe des Tages","Мои ошибки":"Meine Fehler","Тема задач":"Aufgabenthema","Все темы":"Alle Themen","Найди лучший ход":"Finde den besten Zug","Выбери фигуру и затем поле назначения на доске. Ход проверяется по шахматным правилам.":"Wähle eine Figur und dann ihr Zielfeld. Der Zug wird nach den Schachregeln geprüft.","Выбери фигуру, затем подсвеченное поле.":"Wähle eine Figur und danach das markierte Feld.","Подсказка":"Hinweis","Повторить позицию":"Stellung wiederholen","Следующая задача →":"Nächste Aufgabe →",
 "Параметры тренировки":"Trainingseinstellungen","Рейтинговый режим изменяет твой внутренний рейтинг задач. В Rush нужно решать как можно быстрее. Три ошибки завершают забег.":"Im Wertungsmodus ändert sich deine interne Aufgabenwertung. Im Rush-Modus löst du Aufgaben so schnell wie möglich. Drei Fehler beenden den Lauf.","Рейтинг Chess Academy отдельный и не связан с рейтингом FIDE или Chess.com.":"Die Chess-Academy-Wertung ist unabhängig von FIDE und Chess.com.","Завершить Rush":"Rush beenden","Новый забег":"Neuer Lauf","Темы в наборе":"Themen im Aufgabensatz","Создать свою задачу":"Eigene Aufgabe erstellen","Название":"Name","Позиция FEN":"FEN-Stellung","Правильный ход (UCI)":"Richtiger Zug (UCI)","Тема":"Thema","Мои задачи":"Meine Aufgaben","Мат":"Matt","Вилка":"Gabel","Двойной удар":"Doppelangriff","Выигрыш фигуры":"Figur gewinnen","Эндшпиль":"Endspiel","Объяснение решения":"Lösung erklären","Сохранить задачу":"Aufgabe speichern","Ход будет проверен перед сохранением.":"Der Zug wird vor dem Speichern geprüft.","Повторение и результаты":"Wiederholung und Ergebnisse","Ошибочные позиции будут возвращаться раньше.":"Falsch gelöste Stellungen werden früher wiederholt.",
-"Дебютная библиотека и тренажёр":"Eröffnungsbibliothek und Trainer","Изучай основные планы, повторяй ходы и тренируй узнавание дебютов по записи партии.":"Lerne die wichtigsten Pläne, wiederhole Züge und erkenne Eröffnungen anhand der Zugfolge.","За белых и чёрных":"Mit Weiß und Schwarz","За белых":"Mit Weiß","За чёрных":"Mit Schwarz","Тренажёр дебютов":"Eröffnungstrainer","ПРОВЕРКА ПАМЯТИ":"GEDÄCHTNISTEST","Узнай дебют по первым ходам":"Erkenne die Eröffnung an den ersten Zügen","Выбери название дебюта.":"Wähle den Namen der Eröffnung.","Следующий вопрос →":"Nächste Frage →","Закрыть тренажёр":"Trainer schließen","Тренажёр запоминания дебютов":"Eröffnungen einprägen",
+"Дебютная библиотека и тренажёр":"Eröffnungsbibliothek und Trainer","Изучай основные планы, повторяй ходы и тренируй узнавание дебютов по записи партии.":"Lerne die wichtigsten Pläne, wiederhole Züge und erkenne Eröffnungen anhand der Zugfolge.","За белых и чёрных":"Mit Weiß und Schwarz","За белых":"Mit Weiß","За чёрных":"Mit Schwarz","Тренажёр дебютов":"Eröffnungstrainer","Разучить на доске":"Am Brett einüben","Разучивание дебюта":"Eröffnung einprägen","Тренировка репертуара":"Repertoiretraining","Выбери дебют и сторону, затем начни тренировку.":"Wähle eine Eröffnung und eine Seite und starte das Training.","Разучивать за белых":"Mit Weiß einüben","Разучивать за чёрных":"Mit Schwarz einüben","Начать разучивание":"Einüben starten","Показать ход":"Zug anzeigen","Начать заново":"Neu starten","Твой ход":"Du bist am Zug","Идея дебюта:":"Eröffnungsidee:","Разучено дебютов:":"Gelernte Eröffnungen:","из":"von","Повторений:":"Wiederholungen:","Ошибок в тренировках:":"Trainingsfehler:","ещё не разучен":"noch nicht gelernt","Не тот ход":"Nicht der erwartete Zug","Отлично! Ты воспроизвёл всю линию":"Ausgezeichnet! Du hast die gesamte Variante wiedergegeben","Повтори её позже, чтобы закрепить.":"Wiederhole sie später zur Festigung.","ПРОВЕРКА ПАМЯТИ":"GEDÄCHTNISTEST","Узнай дебют по первым ходам":"Erkenne die Eröffnung an den ersten Zügen","Выбери название дебюта.":"Wähle den Namen der Eröffnung.","Следующий вопрос →":"Nächste Frage →","Закрыть тренажёр":"Trainer schließen","Тренажёр запоминания дебютов":"Eröffnungen einprägen",
 "Тренируй реальные позиции: эндшпили против Stockfish, собственные позиции по FEN и зрение шахматной доски.":"Trainiere echte Stellungen: Endspiele gegen Stockfish, eigene FEN-Stellungen und Schachbrettsehen.","СОБСТВЕННАЯ ПОЗИЦИЯ":"EIGENE STELLUNG","Загрузить FEN":"FEN laden","Вставь FEN из своей партии или анализа, чтобы продолжить игру из нужной позиции.":"Füge eine FEN aus deiner Partie oder Analyse ein, um von dieser Stellung aus weiterzuspielen.","Ожидаю FEN.":"FEN wird erwartet.","Открыть на доске":"Auf dem Brett öffnen","Скопировать текущий FEN":"Aktuelle FEN kopieren","ЭНДШПИЛЬНЫЕ ТРЕНИРОВКИ":"ENDSPIELTRAINING","Практика против компьютера":"Training gegen den Computer","Выбери типовую позицию и попробуй реализовать преимущество или удержать ничью против Stockfish.":"Wähle eine typische Stellung und versuche, den Vorteil zu verwerten oder gegen Stockfish remis zu halten.","Король и пешка против короля":"König und Bauer gegen König","Мат королём и ладьёй":"Matt mit König und Turm","Мат королём и ферзём":"Matt mit König und Dame","Ладейное окончание":"Turmendspiel","ТРЕНАЖЁР ЗРЕНИЯ":"BRETTSCHACH-TRAINER","Запомни координаты доски":"Brettkoordinaten merken","За 60 секунд находи поля по обозначениям. Тренируй ориентацию на доске и скорость распознавания координат.":"Finde in 60 Sekunden die Felder anhand ihrer Koordinaten. Trainiere Orientierung und Erkennungsgeschwindigkeit.","Начать · 60 секунд":"Start · 60 Sekunden","Остановить":"Stoppen","Нажми «Начать», чтобы получить первое поле.":"Drücke „Start“, um das erste Feld zu erhalten.","Результат: 0 правильных ответов.":"Ergebnis: 0 richtige Antworten.",
 "Анализ партии (PGN)":"Partieanalyse (PGN)","Вставь PGN своей партии. Академия проверит запись и может пройти каждый ход через Stockfish: сравнить ход с лучшим вариантом и выделить неточности, ошибки и зевки.":"Füge die PGN deiner Partie ein. Die Akademie prüft die Notation und kann jeden Zug mit Stockfish vergleichen, um Ungenauigkeiten, Fehler und Patzer zu markieren.","Проверить PGN":"PGN prüfen","Очистить":"Leeren","Ожидаю PGN.":"PGN wird erwartet.","Открыть партию на доске":"Partie auf dem Brett öffnen","Исправить результат в PGN":"PGN-Ergebnis korrigieren","Компьютерный разбор":"Computeranalyse","Stockfish анализирует каждую позицию последовательно. Чем длиннее партия, тем больше времени займёт разбор. Движок загружается отдельно при первом запуске.":"Stockfish analysiert jede Stellung der Reihe nach. Je länger die Partie, desto länger dauert die Analyse. Die Engine wird beim ersten Start separat geladen.","Анализировать через Stockfish":"Mit Stockfish analysieren","Готов к анализу.":"Bereit zur Analyse.",
 "Мой прогресс":"Mein Fortschritt","Задач решено":"Gelöste Aufgaben","Партий завершено":"Beendete Partien","Рейтинг тактики":"Taktikwertung","Точность решений":"Trefferquote","Достижения":"Erfolge","Архив партий":"Partienarchiv","Завершённые партии сохраняются в браузере. Можно открыть PGN снова или продолжить разбор.":"Beendete Partien werden im Browser gespeichert. Du kannst die PGN erneut öffnen oder die Analyse fortsetzen.","Резервная копия данных":"Datensicherung","Экспорт включает уроки, тактический рейтинг, повторение ошибок, тренажёр зрения и архив партий. Пока данные хранятся на этом устройстве.":"Der Export enthält Lektionen, Taktikwertung, Fehlerwiederholungen, Bretttraining und Partienarchiv. Die Daten bleiben vorerst auf diesem Gerät.","Экспортировать прогресс":"Fortschritt exportieren","Импортировать прогресс":"Fortschritt importieren",
@@ -1671,7 +1843,7 @@ en:{
 "Академия · учебный путь":"Academy · learning path","Четыре уровня обучения: от основ до турнирной подготовки. В каждом уроке есть объяснение и контрольный вопрос.":"Four learning levels, from fundamentals to tournament preparation. Every lesson includes an explanation and a knowledge check.","Все уровни":"All levels","Начальный":"Beginner","Средний":"Intermediate","Продвинутый":"Advanced","Турнирный":"Tournament","Выбери урок":"Choose a lesson","Прочитай объяснение, ответь на вопрос и сохрани урок в своём прогрессе.":"Read the explanation, answer the question and save the lesson to your progress.",
 "Тактическая тренировка":"Tactics training","Адаптивная":"Adaptive","Рейтинговая":"Rated","Задача дня":"Puzzle of the day","Мои ошибки":"My mistakes","Тема задач":"Puzzle theme","Все темы":"All themes","Найди лучший ход":"Find the best move","Выбери фигуру и затем поле назначения на доске. Ход проверяется по шахматным правилам.":"Select a piece, then its destination square. The move is checked against chess rules.","Выбери фигуру, затем подсвеченное поле.":"Select a piece, then the highlighted square.","Подсказка":"Hint","Повторить позицию":"Reset position","Следующая задача →":"Next puzzle →",
 "Параметры тренировки":"Training settings","Рейтинговый режим изменяет твой внутренний рейтинг задач. В Rush нужно решать как можно быстрее. Три ошибки завершают забег.":"Rated mode changes your internal puzzle rating. In Rush, solve as quickly as you can. Three mistakes end the run.","Рейтинг Chess Academy отдельный и не связан с рейтингом FIDE или Chess.com.":"The Chess Academy rating is separate from FIDE and Chess.com ratings.","Завершить Rush":"End Rush","Новый забег":"New run","Темы в наборе":"Puzzle themes","Создать свою задачу":"Create your own puzzle","Название":"Title","Позиция FEN":"FEN position","Правильный ход (UCI)":"Correct move (UCI)","Тема":"Theme","Мои задачи":"My puzzles","Мат":"Checkmate","Вилка":"Fork","Двойной удар":"Double attack","Выигрыш фигуры":"Win material","Эндшпиль":"Endgame","Объяснение решения":"Solution explanation","Сохранить задачу":"Save puzzle","Ход будет проверен перед сохранением.":"The move will be checked before saving.","Повторение и результаты":"Review and results","Ошибочные позиции будут возвращаться раньше.":"Positions you miss will return sooner.",
-"Дебютная библиотека и тренажёр":"Opening library and trainer","Изучай основные планы, повторяй ходы и тренируй узнавание дебютов по записи партии.":"Learn key plans, rehearse moves and recognise openings from move sequences.","За белых и чёрных":"White and Black","За белых":"White","За чёрных":"Black","Тренажёр дебютов":"Opening trainer","ПРОВЕРКА ПАМЯТИ":"MEMORY CHECK","Узнай дебют по первым ходам":"Identify the opening from its first moves","Выбери название дебюта.":"Choose the opening name.","Следующий вопрос →":"Next question →","Закрыть тренажёр":"Close trainer",
+"Дебютная библиотека и тренажёр":"Opening library and trainer","Изучай основные планы, повторяй ходы и тренируй узнавание дебютов по записи партии.":"Learn key plans, rehearse moves and recognise openings from move sequences.","За белых и чёрных":"White and Black","За белых":"White","За чёрных":"Black","Тренажёр дебютов":"Opening trainer","Разучить на доске":"Learn on the board","Разучивание дебюта":"Opening rehearsal","Тренировка репертуара":"Repertoire practice","Выбери дебют и сторону, затем начни тренировку.":"Choose an opening and a side, then start training.","Разучивать за белых":"Rehearse as White","Разучивать за чёрных":"Rehearse as Black","Начать разучивание":"Start rehearsal","Показать ход":"Show move","Начать заново":"Restart","Твой ход":"Your move","Идея дебюта:":"Opening idea:","Разучено дебютов:":"Openings learned:","из":"of","Повторений:":"repetitions:","Ошибок в тренировках:":"training errors:","ещё не разучен":"not learned yet","повторений:":"repetitions:","Не тот ход":"Not the expected move","Отлично! Ты воспроизвёл всю линию":"Great! You reproduced the full line","Повтори её позже, чтобы закрепить.":"Review it later to reinforce it.","ПРОВЕРКА ПАМЯТИ":"MEMORY CHECK","Узнай дебют по первым ходам":"Identify the opening from its first moves","Выбери название дебюта.":"Choose the opening name.","Следующий вопрос →":"Next question →","Закрыть тренажёр":"Close trainer",
 "Тренируй реальные позиции: эндшпили против Stockfish, собственные позиции по FEN и зрение шахматной доски.":"Train with real positions: endgames against Stockfish, custom FEN positions and board vision.","СОБСТВЕННАЯ ПОЗИЦИЯ":"CUSTOM POSITION","Загрузить FEN":"Load FEN","Вставь FEN из своей партии или анализа, чтобы продолжить игру из нужной позиции.":"Paste a FEN from your game or analysis to continue from that position.","Ожидаю FEN.":"Waiting for FEN.","Открыть на доске":"Open on board","Скопировать текущий FEN":"Copy current FEN","ЭНДШПИЛЬНЫЕ ТРЕНИРОВКИ":"ENDGAME TRAINING","Практика против компьютера":"Practice against the computer","Выбери типовую позицию и попробуй реализовать преимущество или удержать ничью против Stockfish.":"Choose a typical position and try to convert an advantage or hold a draw against Stockfish.","Король и пешка против короля":"King and pawn vs king","Мат королём и ладьёй":"Mate with king and rook","Мат королём и ферзём":"Mate with king and queen","Ладейное окончание":"Rook endgame","ТРЕНАЖЁР ЗРЕНИЯ":"BOARD VISION TRAINER","Запомни координаты доски":"Learn board coordinates","За 60 секунд находи поля по обозначениям. Тренируй ориентацию на доске и скорость распознавания координат.":"Find squares by their coordinates in 60 seconds. Train board orientation and coordinate recognition.","Начать · 60 секунд":"Start · 60 seconds","Остановить":"Stop","Нажми «Начать», чтобы получить первое поле.":"Press Start to get the first square.","Результат: 0 правильных ответов.":"Result: 0 correct answers.",
 "Анализ партии (PGN)":"Game analysis (PGN)","Вставь PGN своей партии. Академия проверит запись и может пройти каждый ход через Stockfish: сравнить ход с лучшим вариантом и выделить неточности, ошибки и зевки.":"Paste your game PGN. The academy checks the notation and can analyse each move with Stockfish to identify inaccuracies, mistakes and blunders.","Проверить PGN":"Check PGN","Очистить":"Clear","Ожидаю PGN.":"Waiting for PGN.","Открыть партию на доске":"Open game on board","Исправить результат в PGN":"Fix PGN result","Компьютерный разбор":"Engine analysis","Stockfish анализирует каждую позицию последовательно. Чем длиннее партия, тем больше времени займёт разбор. Движок загружается отдельно при первом запуске.":"Stockfish analyses each position in sequence. Longer games take more time. The engine is downloaded separately on first use.","Анализировать через Stockfish":"Analyse with Stockfish","Готов к анализу.":"Ready to analyse.",
 "Мой прогресс":"My progress","Задач решено":"Puzzles solved","Партий завершено":"Games completed","Рейтинг тактики":"Puzzle rating","Точность решений":"Accuracy","Достижения":"Achievements","Архив партий":"Game archive","Завершённые партии сохраняются в браузере. Можно открыть PGN снова или продолжить разбор.":"Completed games are saved in the browser. You can reopen the PGN or continue analysing.","Резервная копия данных":"Data backup","Экспорт включает уроки, тактический рейтинг, повторение ошибок, тренажёр зрения и архив партий. Пока данные хранятся на этом устройстве.":"The export includes lessons, puzzle rating, mistake review, board trainer and game archive. Data is currently stored on this device.","Экспортировать прогресс":"Export progress","Импортировать прогресс":"Import progress",
