@@ -64,6 +64,22 @@
 .lesson-choice.wrong{border-color:#bd6d61;background:#3a2824}
 .lesson-challenge{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
 .lesson-level{font:11px Arial;letter-spacing:1px;color:var(--gold)}
+
+.lesson-subnav{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 20px;padding:10px;background:#28231d;border:1px solid var(--line);border-radius:12px}
+.lesson-subnav button{background:#393126;color:var(--cream);border-color:#5a4a35;padding:9px 14px;font-size:14px}
+.lesson-subnav button.active{background:var(--gold);color:#211a12;border-color:#e1bd78}
+.school-book-cover{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(210px,.95fr);gap:18px;align-items:center;overflow:hidden;padding:clamp(18px,3vw,30px);margin:8px 0 18px;border:1px solid #b98c51;border-radius:14px;background:linear-gradient(125deg,#b96e4d 0%,#8c5038 48%,#382d25 100%);box-shadow:0 12px 30px #0005}
+.school-book-cover-copy{color:#fff0d9;min-width:0}
+.school-book-edition,.school-book-author{display:block;font:10px Arial,sans-serif;letter-spacing:2px;color:#f5d6a5}
+.school-book-cover-copy h2{font:900 clamp(36px,6vw,65px) Georgia,serif;letter-spacing:1px;line-height:1;margin:18px 0 10px;color:#fff0d9;text-shadow:0 3px 1px #352118}
+.school-book-subtitle{font:600 clamp(16px,2.4vw,22px) Georgia,serif;color:#fff0d9;margin:0 0 10px}
+.school-book-description{max-width:470px;line-height:1.55;color:#f3ddc2}
+.school-book-author{margin-top:20px}
+.school-book-cover-art{min-width:0;display:flex;justify-content:center;align-items:center}
+.school-cover-diagram{width:min(100%,290px);margin:0 auto}
+.school-cover-diagram .school-diagram-wrap{margin:0}
+.school-cover-diagram .school-diagram{width:100%;border-width:5px;box-shadow:0 10px 24px #0008}
+.school-cover-diagram .school-diagram-caption{display:none}
 .school-heading{margin:8px 0 14px}
 .school-language-note{font:12px Arial;color:var(--muted)}
 .school-progress-card{margin-bottom:14px}
@@ -158,7 +174,7 @@
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="logo">♞</div><div><h1>CHESS ACADEMY</h1><div class="sub">PERSONAL CHESS TRAINING</div></div></div><label class="language-control" aria-label="Язык интерфейса"><span>Язык</span><select id="languageSelect" class="field" onchange="setLanguage(this.value)"><option value="ru">Русский</option><option value="de">Deutsch</option><option value="en">English</option></select></label></header>
 <nav class="nav" id="nav">
-<button class="active" data-view="home">Главная</button><button data-view="play">Играть</button><button data-view="lessons">Уроки</button><button data-view="school">Шахматная школа</button><button data-view="puzzles">Задачи</button><button data-view="openings">Дебюты</button><button data-view="practice">Практика</button><button data-view="analysis">Анализ PGN</button><button data-view="progress">Прогресс</button><button data-view="account">Личный кабинет</button>
+<button class="active" data-view="home">Главная</button><button data-view="play">Играть</button><button data-view="lessons">Уроки</button><button data-view="analysis">Анализ PGN</button><button data-view="progress">Прогресс</button><button data-view="account">Личный кабинет</button>
 </nav>
 <section class="view active" id="home"><div class="hero"><div class="eyebrow">ТВОЙ ПУТЬ К ТУРНИРАМ</div><h2>Думай глубже. Играй сильнее.</h2><p class="muted">Персональная шахматная академия: тренировки, тактика, дебютный репертуар и разбор партий.</p><button class="primary" onclick="show('play')">Начать тренировку →</button></div><div class="cards">
 <div class="card"><div class="eyebrow">ОБУЧЕНИЕ</div><div class="num" id="lessonCount">0</div><h3>Уроков пройдено</h3><div class="bar"><span id="lessonBar"></span></div></div>
@@ -168,6 +184,13 @@
 <h2 class="section-title">Продолжить обучение</h2><div class="cards"><div class="card"><span class="pill">УРОК</span><h3>Активность фигур</h3><p class="muted">Как улучшать положение фигур и создавать угрозы.</p><button onclick="openLesson(1)">Открыть урок</button></div><div class="card"><span class="pill">ТАКТИКА</span><h3>Вилка конём</h3><p class="muted">Найди ход, который создаёт две угрозы одновременно.</p><button onclick="show('puzzles')">Решать задачи</button></div><div class="card"><span class="pill">ПРАКТИКА</span><h3>Партия против компьютера</h3><p class="muted">Играй белыми против простого встроенного бота.</p><button onclick="newGame()">Начать партию</button></div></div></section>
 <section class="view" id="play"><h2 class="section-title">Игровая доска</h2><div class="layout"><div><div class="board" id="board" aria-label="Шахматная доска"></div><div class="controls"><button onclick="undo()">↶ Назад</button><button onclick="resetGame()">↻ Новая партия</button><button onclick="flipBoard()">⇅ Перевернуть</button><button onclick="copyPGN()">Копировать PGN</button></div></div><div class="side"><div class="status" id="gameStatus">Ход белых</div><div class="card"><h3>Режим игры</h3><select class="field" id="mode"><option value="two">Игра вдвоём на одном устройстве</option><option value="bot">Против компьютера · Stockfish</option></select><label for="botSkill">Сила компьютера</label><select class="field" id="botSkill"><option value="1">Новичок</option><option value="5">Любитель</option><option value="10" selected>Клубный уровень</option><option value="15">Сильный</option><option value="20">Максимальная сила</option></select><label for="variantMode">Вариант партии</label><select id="variantMode" class="field"><option value="standard">Классические шахматы</option><option value="threecheck">Три шаха</option><option value="koth">Король горы</option></select><label for="timeControl">Контроль времени</label><select id="timeControl" class="field"><option value="off">Без часов</option><option value="60+0">Bullet · 1+0</option><option value="180+0">Blitz · 3+0</option><option value="300+0">Blitz · 5+0</option><option value="600+0">Rapid · 10+0</option><option value="900+10">Rapid · 15+10</option><option value="1800+0">Classical · 30+0</option></select><div class="clock-row"><div class="clock-box" id="whiteClockBox"><small>БЕЛЫЕ</small><strong id="whiteClock">—</strong></div><div class="clock-box" id="blackClockBox"><small>ЧЁРНЫЕ</small><strong id="blackClock">—</strong></div></div><p id="engineStatus" class="muted">Stockfish загружается при первом запуске игры против компьютера.</p><div class="notice">«Три шаха» и «Король горы» — локальные варианты Chess Academy. Контроль времени работает в игре на этом устройстве.</div><div class="controls"><button class="primary" onclick="newGame()">Новая партия</button><button onclick="checkStockfish()">Проверить Stockfish</button></div></div><div class="card"><h3>Ходы</h3><div class="moves" id="moves">Партия ещё не началась.</div></div><div class="notice">Правила ходов проверяются библиотекой chess.js при подключении к интернету. Включены рокировка, взятие на проходе, превращение пешки, шах, мат и пат.</div></div></div></section>
 <section class="view" id="lessons">
+<div class="lesson-subnav" aria-label="Разделы обучения">
+  <button data-lesson-view="lessons" onclick="show('lessons')">Курсы</button>
+  <button data-lesson-view="school" onclick="show('school')">Книга</button>
+  <button data-lesson-view="puzzles" onclick="show('puzzles')">Задачи</button>
+  <button data-lesson-view="openings" onclick="show('openings')">Дебюты</button>
+  <button data-lesson-view="practice" onclick="show('practice')">Практика</button>
+</div>
 <h2 class="section-title">Академия · учебный путь</h2>
 <p class="muted">Четыре уровня обучения: от основ до турнирной подготовки. В каждом уроке есть объяснение и контрольный вопрос.</p>
 <div class="card lesson-filters">
@@ -190,6 +213,25 @@
 </div>
 </section>
 <section class="view" id="school">
+<div class="lesson-subnav" aria-label="Разделы обучения">
+  <button data-lesson-view="lessons" onclick="show('lessons')">Курсы</button>
+  <button data-lesson-view="school" onclick="show('school')">Книга</button>
+  <button data-lesson-view="puzzles" onclick="show('puzzles')">Задачи</button>
+  <button data-lesson-view="openings" onclick="show('openings')">Дебюты</button>
+  <button data-lesson-view="practice" onclick="show('practice')">Практика</button>
+</div>
+  <div class="school-book-cover">
+    <div class="school-book-cover-copy">
+      <span class="school-book-edition">CHESS ACADEMY · ORIGINAL STUDY BOOK</span>
+      <h2>ШАХМАТЫ</h2>
+      <p class="school-book-subtitle">От первых правил к турнирному мышлению</p>
+      <p class="school-book-description">Собственные объяснения, шахматные диаграммы и практические упражнения на русском, немецком и английском языках.</p>
+      <span class="school-book-author">ПЕРСОНАЛЬНАЯ ШАХМАТНАЯ АКАДЕМИЯ</span>
+    </div>
+    <div class="school-book-cover-art">
+      <div id="schoolBookCoverBoard" aria-label="Авторская шахматная диаграмма на обложке"></div>
+    </div>
+  </div>
   <div class="school-heading">
     <span class="pill">CHESS ACADEMY · TEXTBOOK</span>
     <h2 class="section-title">Шахматная школа</h2>
@@ -222,6 +264,13 @@
   </div>
 </section>
 <section class="view" id="puzzles">
+<div class="lesson-subnav" aria-label="Разделы обучения">
+  <button data-lesson-view="lessons" onclick="show('lessons')">Курсы</button>
+  <button data-lesson-view="school" onclick="show('school')">Книга</button>
+  <button data-lesson-view="puzzles" onclick="show('puzzles')">Задачи</button>
+  <button data-lesson-view="openings" onclick="show('openings')">Дебюты</button>
+  <button data-lesson-view="practice" onclick="show('practice')">Практика</button>
+</div>
 <h2 class="section-title">Тактическая тренировка</h2>
 <div class="card puzzle-mode-card">
   <div class="puzzle-mode-grid">
@@ -303,6 +352,13 @@
 </div>
 </section>
 <section class="view" id="openings">
+<div class="lesson-subnav" aria-label="Разделы обучения">
+  <button data-lesson-view="lessons" onclick="show('lessons')">Курсы</button>
+  <button data-lesson-view="school" onclick="show('school')">Книга</button>
+  <button data-lesson-view="puzzles" onclick="show('puzzles')">Задачи</button>
+  <button data-lesson-view="openings" onclick="show('openings')">Дебюты</button>
+  <button data-lesson-view="practice" onclick="show('practice')">Практика</button>
+</div>
 <h2 class="section-title">Дебютная библиотека и тренажёр</h2>
 <p class="muted">Изучай основные планы, повторяй ходы и тренируй узнавание дебютов по записи партии.</p>
 <div class="card opening-tools">
@@ -352,6 +408,13 @@
 <div class="cards" id="openingCards"></div>
 </section>
 <section class="view" id="practice">
+<div class="lesson-subnav" aria-label="Разделы обучения">
+  <button data-lesson-view="lessons" onclick="show('lessons')">Курсы</button>
+  <button data-lesson-view="school" onclick="show('school')">Книга</button>
+  <button data-lesson-view="puzzles" onclick="show('puzzles')">Задачи</button>
+  <button data-lesson-view="openings" onclick="show('openings')">Дебюты</button>
+  <button data-lesson-view="practice" onclick="show('practice')">Практика</button>
+</div>
 <h2 class="section-title">Практика</h2>
 <p class="muted">Тренируй реальные позиции: эндшпили против Stockfish, собственные позиции по FEN и зрение шахматной доски.</p>
 <div class="cards">
