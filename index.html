@@ -215,6 +215,13 @@
 .opening-card .opening-line{font-family:monospace;font-size:13px;overflow-wrap:anywhere}
 .opening-card .opening-plan{min-height:44px}
 @media(max-width:600px){.opening-filters{align-items:stretch}.opening-filters .field{width:100%;flex-basis:100%}}
+.mate-training-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(220px,.9fr);gap:16px;align-items:start;margin-top:12px}
+.mate-training-board{width:100%;max-width:560px;margin:0 auto;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr))}
+.mate-training-board .sq{font-size:clamp(22px,5vw,48px)}
+.mate-training-board .sq.mate-selected{box-shadow:inset 0 0 0 4px #e6bf56}
+.mate-training-board .sq.mate-target:after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:#345b35aa}
+.mate-training-board .sq.mate-capture:after{content:"";position:absolute;inset:5px;border:4px solid #345b35aa;border-radius:50%}
+@media(max-width:760px){.mate-training-layout{grid-template-columns:1fr}.mate-training-board{width:min(100%,520px)}}
 .vision-board{width:min(100%,390px);margin:10px auto 0}
 .vision-board .sq{font-size:clamp(10px,2vw,17px)}
 .vision-board .sq.vision-correct{box-shadow:inset 0 0 0 5px #75946d}
@@ -743,6 +750,46 @@ input,select,textarea{
     <div class="board vision-board" id="visionBoard" aria-label="Тренажёр координат шахматной доски"></div>
   </div>
 </div>
+<div class="card" id="mateTrainingCard" style="margin-top:16px">
+  <span class="pill">ТРЕНАЖЁР МАТОВ</span>
+  <h3>Научись ставить мат разными фигурами</h3>
+  <p class="muted">Играй белыми против короля компьютера. Выбирай материал, ограничивай короля и доводи позицию до настоящего мата. Все ходы проверяются шахматным движком.</p>
+  <label for="mateTrainingType">Тип окончания</label>
+  <select id="mateTrainingType" class="field" onchange="startMateTraining()">
+    <option value="rook">Король и ладья</option>
+    <option value="queen">Король и ферзь</option>
+    <option value="twoRooks">Две ладьи</option>
+    <option value="twoBishops">Два слона</option>
+    <option value="bishopKnight">Слон и конь</option>
+    <option value="rookBishop">Ладья и слон</option>
+    <option value="queenRook">Ферзь и ладья</option>
+    <option value="queenBishop">Ферзь и слон</option>
+    <option value="twoKnights">Два коня · особый случай</option>
+  </select>
+  <div class="mate-training-layout">
+    <div>
+      <div class="board mate-training-board" id="mateTrainingBoard" aria-label="Доска тренажёра матов"></div>
+      <div class="controls">
+        <button class="primary" onclick="startMateTraining()">Новая позиция</button>
+        <button onclick="undoMateTraining()" id="mateTrainingUndo" disabled>↶ Назад</button>
+        <button onclick="hintMateTraining()">Подсказка</button>
+      </div>
+    </div>
+    <div class="side">
+      <div class="status" id="mateTrainingStatus" aria-live="polite">Загрузка тренажёра…</div>
+      <div class="card">
+        <strong>Цель</strong>
+        <p class="muted" id="mateTrainingGoal">Поставь мат чёрному королю, не допуская пата.</p>
+        <p class="muted" id="mateTrainingTip">Сначала ограничь короля, затем подключи своего короля и атакующие фигуры.</p>
+      </div>
+      <div class="card">
+        <strong>Твои результаты</strong>
+        <p class="muted" id="mateTrainingStats">Мат: 0 · Попытки: 0</p>
+      </div>
+      <div class="moves" id="mateTrainingMoves">Ходы появятся здесь.</div>
+    </div>
+  </div>
+</div>
 </section>
 <section class="view" id="analysis"><h2 class="section-title">Анализ партии (PGN)</h2><div class="card"><p class="muted">Вставь PGN своей партии. Академия проверит запись и может пройти каждый ход через Stockfish: сравнить ход с лучшим вариантом и выделить неточности, ошибки и зевки.</p><textarea id="pgnInput" placeholder='[Event "Casual game"]&#10;1. e4 e5 2. Nf3 Nc6 3. Bc4'></textarea><div class="controls"><button class="primary" onclick="analyzePGN()">Проверить PGN</button><button onclick="document.getElementById('pgnInput').value='';document.getElementById('analysisResult').textContent='Ожидаю PGN.';document.getElementById('analysisActions').style.display='none';document.getElementById('engineAnalysisResult').textContent='';">Очистить</button></div><div id="analysisResult" class="status" style="margin-top:12px">Ожидаю PGN.</div><div id="analysisActions" class="controls" style="display:none"><button class="primary" onclick="loadAnalyzedPGNToBoard()">Открыть партию на доске</button><button id="fixResultButton" onclick="fixPGNResult()">Исправить результат в PGN</button></div></div><div class="card" style="margin-top:14px"><h3>Компьютерный разбор</h3><p class="muted">Stockfish анализирует каждую позицию последовательно. Чем длиннее партия, тем больше времени займёт разбор. Движок загружается отдельно при первом запуске.</p><div class="controls"><button class="primary" id="engineAnalysisButton" onclick="analyzePGNwithEngine()">Анализировать через Stockfish</button></div><div id="engineAnalysisResult" class="status" style="margin-top:12px">Готов к анализу.</div></div></section>
 <section class="view" id="progress">
@@ -1191,7 +1238,7 @@ function show(id){
   if(id==="lessons")renderLessons();
 }
 $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-view]');if(b)show(b.dataset.view)});
-function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();updateChessSoundToggle();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderSchool();renderOpenings();renderOpeningStudySelect();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics()}
+function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();updateChessSoundToggle();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderSchool();renderOpenings();renderOpeningStudySelect();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics();initMateTrainer()}
 
 function snapshotVariant(){variantHistory.push({winner:variantWinner,reason:variantEndReason,checks:{...threeCheckCount}});}
 function snapshotClock(){clockHistory.push({ms:{...clockMs},active:clockActiveColor,enabled:clockEnabled,increment:clockIncrementMs});}
@@ -2631,6 +2678,124 @@ function loadEndgame(index){
     $("engineStatus").textContent="Эндшпильная тренировка: "+item.goal;
   }catch(error){alert("Не удалось загрузить эндшпиль: "+(error.message||error));}
 }
+const mateTrainingPositions={
+  rook:{name:"Король и ладья",fen:"4k3/8/8/8/8/8/8/R3K3 w - - 0 1",goal:"Оттесни короля на край доски и поставь мат ладьёй при поддержке своего короля.",tip:"Ладья отрезает короля по горизонтали или вертикали. Подводи своего короля, чтобы отнимать поля."},
+  queen:{name:"Король и ферзь",fen:"4k3/8/8/8/8/8/8/3QK3 w - - 0 1",goal:"Загоняй короля к краю и заверши мат ферзём.",tip:"Ферзь создаёт границу, но не ставь его вплотную к королю без защиты. Подключи своего короля."},
+  twoRooks:{name:"Две ладьи",fen:"4k3/8/8/8/8/8/8/R3K2R w - - 0 1",goal:"Используй две ладьи, чтобы постепенно отрезать короля и поставить мат.",tip:"Создавай матовую сеть двумя ладьями: одна ограничивает короля по линии, вторая сокращает пространство."},
+  twoBishops:{name:"Два слона",fen:"4k3/8/8/8/8/8/8/2B1KB2 w - - 0 1",goal:"Согласованно действуй двумя слонами и королём, вытесняя короля к краю.",tip:"Слоны контролируют диагонали двух цветов. Сужай пространство постепенно и не забывай о своём короле."},
+  bishopKnight:{name:"Слон и конь",fen:"4k3/8/8/8/8/5N2/8/2B1K3 w - - 0 1",goal:"Поставь мат слоном и конём — это окончание требует точной техники.",tip:"Нужно загнать короля в угол цвета твоего слона. Король и конь помогают отрезать пути отхода."},
+  rookBishop:{name:"Ладья и слон",fen:"4k3/8/8/8/8/8/8/R1B1K3 w - - 0 1",goal:"Используй ладью как ограничитель, а слона — для контроля диагоналей.",tip:"Ладья уже обладает достаточной силой для мата; слон помогает контролировать дополнительные поля."},
+  queenRook:{name:"Ферзь и ладья",fen:"4k3/8/8/8/8/8/8/R2QK3 w - - 0 1",goal:"Построй матовую сеть ферзём и ладьёй.",tip:"Не спеши: ограничивай короля безопасными шахами и сохраняй защиту своих фигур."},
+  queenBishop:{name:"Ферзь и слон",fen:"4k3/8/8/8/8/8/8/2B1KQ2 w - - 0 1",goal:"Используй ферзя и слона, чтобы контролировать пути отхода и поставить мат.",tip:"Согласуй диагонали слона с линиями ферзя. Следи, чтобы король не получил свободное поле."},
+  twoKnights:{name:"Два коня",fen:"4k3/8/8/8/8/5N2/8/1N2K3 w - - 0 1",goal:"Изучи окончание с двумя конями против одинокого короля.",tip:"Важно знать теорию: двумя конями нельзя форсировать мат против правильно защищающегося одинокого короля. Не путай возможный мат после ошибки с форсированным выигрышем."}
+};
+let mateTrainingGame=null,mateTrainingHistory=[],mateTrainingSelected=null,mateTrainingBusy=false,mateTrainingMoveLog=[],mateTrainingWins=0,mateTrainingAttempts=0;
+function mateTrainingPieceGlyph(piece){
+  if(!piece)return "";
+  return glyph[piece.color][piece.type];
+}
+function startMateTraining(){
+  if(typeof Chess!=="function")return;
+  const type=$("mateTrainingType").value,item=mateTrainingPositions[type];
+  if(!item)return;
+  try{
+    mateTrainingGame=new Chess(item.fen);
+    mateTrainingHistory=[mateTrainingGame.fen()];
+    mateTrainingSelected=null;mateTrainingBusy=false;mateTrainingMoveLog=[];
+    mateTrainingAttempts++;
+    $("mateTrainingGoal").textContent=item.goal;
+    $("mateTrainingTip").textContent=item.tip;
+    $("mateTrainingStatus").textContent="Твой ход. Белые играют против чёрного короля.";
+    if(type==="twoKnights")$("mateTrainingStatus").textContent="Особый случай: два коня не могут форсировать мат против точной защиты.";
+    renderMateTrainingBoard();renderMateTrainingMoves();updateMateTrainingStats();
+  }catch(error){$("mateTrainingStatus").textContent="Не удалось загрузить позицию: "+(error.message||error);}
+}
+function renderMateTrainingBoard(){
+  const board=$("mateTrainingBoard");if(!board||!mateTrainingGame)return;
+  board.innerHTML="";
+  const files="abcdefgh",targets=mateTrainingSelected?mateTrainingGame.moves({square:mateTrainingSelected,verbose:true}).map(m=>m.to):[];
+  for(let rank=8;rank>=1;rank--)for(let file=0;file<8;file++){
+    const square=files[file]+rank,piece=mateTrainingGame.get(square),button=document.createElement("button");
+    button.type="button";button.className="sq "+(((8-rank+file)%2)?"dark":"light");
+    if(square===mateTrainingSelected)button.classList.add("mate-selected");
+    if(targets.includes(square))button.classList.add(piece?"mate-capture":"mate-target");
+    if(piece){const span=document.createElement("span");span.className="piece-glyph "+(piece.color==="w"?"white-piece":"black-piece")+(piece.type==="p"?" pawn":"");span.textContent=mateTrainingPieceGlyph(piece);button.append(span);}
+    if(file===0){const c=document.createElement("span");c.className="coord";c.textContent=rank;button.append(c);}
+    if(rank===1){const c=document.createElement("span");c.className="coord file";c.textContent=files[file];button.append(c);}
+    button.setAttribute("aria-label",square+(piece?" "+piece.color+" "+piece.type:""));
+    button.disabled=mateTrainingBusy||mateTrainingGame.isGameOver();
+    button.onclick=()=>clickMateTrainingSquare(square);
+    board.append(button);
+  }
+  $("mateTrainingUndo").disabled=mateTrainingHistory.length<3||mateTrainingBusy;
+}
+function clickMateTrainingSquare(square){
+  if(!mateTrainingGame||mateTrainingBusy||mateTrainingGame.isGameOver()||mateTrainingGame.turn()!=="w")return;
+  const piece=mateTrainingGame.get(square);
+  if(piece&&piece.color==="w"){mateTrainingSelected=mateTrainingSelected===square?null:square;renderMateTrainingBoard();return;}
+  if(!mateTrainingSelected)return;
+  const move=mateTrainingGame.moves({square:mateTrainingSelected,verbose:true}).find(m=>m.to===square);
+  if(!move){$("mateTrainingStatus").textContent="Нелегальный ход. Выбери подсвеченное поле.";return;}
+  mateTrainingGame.move({from:move.from,to:move.to,promotion:"q"});
+  mateTrainingHistory.push(mateTrainingGame.fen());mateTrainingMoveLog.push("Белые: "+move.san);
+  mateTrainingSelected=null;
+  if(mateTrainingGame.isCheckmate()){finishMateTraining(true);return;}
+  if(mateTrainingGame.isStalemate()){finishMateTraining(false,"Пат — это ничья. Не запирай короля без шаха.");return;}
+  renderMateTrainingBoard();renderMateTrainingMoves();
+  mateTrainingBusy=true;$("mateTrainingStatus").textContent="Компьютер ищет ход королём…";renderMateTrainingBoard();
+  setTimeout(playMateTrainingKing,350);
+}
+function playMateTrainingKing(){
+  if(!mateTrainingGame||mateTrainingGame.isGameOver())return;
+  const moves=mateTrainingGame.moves({verbose:true});
+  if(!moves.length){finishMateTraining(mateTrainingGame.isCheckmate(),mateTrainingGame.isCheckmate()?"":"Пат — ничья.");return;}
+  const scored=moves.map(move=>{
+    const file="abcdefgh".indexOf(move.to[0]),rank=Number(move.to[1]);
+    const edgeDistance=Math.min(file,7-file,rank-1,8-rank);
+    return {move,score:edgeDistance};
+  }).sort((a,b)=>b.score-a.score);
+  const best=scored.filter(x=>x.score===scored[0].score);
+  const chosen=best[Math.floor(Math.random()*best.length)].move;
+  mateTrainingGame.move({from:chosen.from,to:chosen.to});
+  mateTrainingHistory.push(mateTrainingGame.fen());mateTrainingMoveLog.push("Чёрные: "+chosen.san);
+  mateTrainingBusy=false;
+  if(mateTrainingGame.isCheckmate()){finishMateTraining(false,"Мат поставил компьютер — попробуй ещё раз.");return;}
+  if(mateTrainingGame.isStalemate()){finishMateTraining(false,"Пат — ничья. Нужно было дать шах.");return;}
+  $("mateTrainingStatus").textContent=mateTrainingGame.isCheck()?"Чёрный король под шахом. Твой ход.":"Твой ход. Продолжай ограничивать короля.";
+  renderMateTrainingBoard();renderMateTrainingMoves();
+}
+function finishMateTraining(won,message=""){
+  mateTrainingBusy=false;
+  if(won){mateTrainingWins++;$("mateTrainingStatus").textContent="Мат! Отличная работа — ты правильно завершил окончание.";}
+  else $("mateTrainingStatus").textContent=message||"Позиция завершена.";
+  renderMateTrainingBoard();renderMateTrainingMoves();updateMateTrainingStats();
+}
+function undoMateTraining(){
+  if(!mateTrainingGame||mateTrainingBusy||mateTrainingHistory.length<3)return;
+  mateTrainingHistory.splice(-2);
+  mateTrainingGame=new Chess(mateTrainingHistory[mateTrainingHistory.length-1]);
+  mateTrainingSelected=null;mateTrainingMoveLog.splice(-2);
+  $("mateTrainingStatus").textContent="Ход отменён. Продолжай.";
+  renderMateTrainingBoard();renderMateTrainingMoves();
+}
+function hintMateTraining(){
+  if(!mateTrainingGame||mateTrainingGame.isGameOver())return;
+  const moves=mateTrainingGame.moves({verbose:true});
+  for(const move of moves){
+    const test=new Chess(mateTrainingGame.fen());test.move({from:move.from,to:move.to,promotion:"q"});
+    if(test.isCheckmate()){$("mateTrainingStatus").textContent="Подсказка: найден мат в один ход — "+move.san+".";return;}
+  }
+  const type=$("mateTrainingType").value;
+  $("mateTrainingStatus").textContent=type==="bishopKnight"?"Подсказка: направляй короля в угол цвета слона и подключай коня.":type==="twoBishops"?"Подсказка: отрезай короля диагоналями двух слонов, постепенно сокращая его пространство.":"Подсказка: отнимай у короля пространство, не подставляй фигуры и подключай своего короля.";
+}
+function renderMateTrainingMoves(){
+  const node=$("mateTrainingMoves");if(!node)return;
+  node.textContent=mateTrainingMoveLog.length?mateTrainingMoveLog.join("\n"):"Ходы появятся здесь.";
+}
+function updateMateTrainingStats(){
+  const node=$("mateTrainingStats");if(node)node.textContent="Мат: "+mateTrainingWins+" · Попытки: "+mateTrainingAttempts;
+}
+function initMateTrainer(){if($("mateTrainingBoard"))startMateTraining();}
 function startVisionTrainer(){
   stopVisionTrainer();
   visionRunning=true;visionSeconds=60;visionScore=0;visionAttempts=0;
@@ -2770,7 +2935,7 @@ function botMode(){return $('mode').value==='bot'}
 Object.assign(window, {
   show, newGame, openLesson, completeLesson, nextPuzzle, hintPuzzle, resetTacticPuzzle, createCustomPuzzle, deleteCustomPuzzle, setPuzzleMode, setPuzzleTheme, startPuzzleRush, stopPuzzleRush,
   undo, resetGame, flipBoard, copyPGN, completePromotion, cancelPromotion, checkStockfish, analyzePGNwithEngine, loadEngineReviewPosition,
-  loadOpening, startOpeningQuiz, nextOpeningQuiz, answerOpeningQuiz, closeOpeningQuiz, renderOpeningStudySelect, renderOpeningStudyStats, studyOpening, startOpeningStudy, advanceOpeningStudy, renderOpeningStudyBoard, clickOpeningStudySquare, hintOpeningStudy, showOpeningStudyMove, restartOpeningStudy, completeOpeningStudy, closeOpeningStudy, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, loadCustomFen, copyCurrentFEN, loadEndgame, startVisionTrainer, stopVisionTrainer, visionSquareClick, loadArchivedGame, copyArchivePGN, renderArchive, renderAchievements, renderAnalytics, saveProfile, exportData, importData, setLanguage, checkLessonAnswer, saveLessonNote, saveCabinetNote, deleteLessonNote, renderPersonalCabinet, renderSchool, selectSchoolCourse, selectSchoolChapter, returnSchoolCatalog, answerSchoolQuestion, finishSchoolChapter
+  loadOpening, startOpeningQuiz, nextOpeningQuiz, answerOpeningQuiz, closeOpeningQuiz, renderOpeningStudySelect, renderOpeningStudyStats, studyOpening, startOpeningStudy, advanceOpeningStudy, renderOpeningStudyBoard, clickOpeningStudySquare, hintOpeningStudy, showOpeningStudyMove, restartOpeningStudy, completeOpeningStudy, closeOpeningStudy, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, loadCustomFen, copyCurrentFEN, loadEndgame, startMateTraining, undoMateTraining, hintMateTraining, startVisionTrainer, stopVisionTrainer, visionSquareClick, loadArchivedGame, copyArchivePGN, renderArchive, renderAchievements, renderAnalytics, saveProfile, exportData, importData, setLanguage, checkLessonAnswer, saveLessonNote, saveCabinetNote, deleteLessonNote, renderPersonalCabinet, renderSchool, selectSchoolCourse, selectSchoolChapter, returnSchoolCatalog, answerSchoolQuestion, finishSchoolChapter
 });
 
 const uiTranslations={
