@@ -1228,26 +1228,33 @@ function copyPGN(){if(!game)return;let pgn=game.pgn();if(navigator.clipboard&&na
 function renderLessons(){
   const list=$("lessonList"),filter=$("lessonLevelFilter")?.value||"all",query=($("lessonSearch")?.value||"").trim().toLowerCase(),stats=getStats();
   list.innerHTML="";
-  const visible=lessons.map((lesson,index)=>({...lesson,index})).filter(lesson=>(filter==="all"||lesson.level===filter)&&(!query||(lesson.title+" "+lesson.text+" "+lesson.course).toLowerCase().includes(query)));
+  const visible=lessons.map((lesson,index)=>({...getLocalizedLesson(index),index,source:lesson}))
+    .filter(lesson=>(filter==="all"||lesson.source.level===filter)&&(!query||(lesson.title+" "+lesson.text+" "+lesson.course+" "+lesson.source.title+" "+lesson.source.text).toLowerCase().includes(query)));
   const levelOrder=["Начальный","Средний","Продвинутый","Турнирный"];
   levelOrder.forEach(level=>{
-    const group=visible.filter(x=>x.level===level);if(!group.length)return;
-    const heading=document.createElement("h3");heading.className="lesson-level";heading.textContent=level.toUpperCase()+" · "+group.length+" УРОКОВ";list.append(heading);
+    const group=visible.filter(x=>x.source.level===level);if(!group.length)return;
+    const translatedLevel=translateAcademyText(level).toLocaleUpperCase(activeLanguage==="de"?"de-DE":"ru-RU");
+    const lessonWord=activeLanguage==="de"?"LEKTIONEN":activeLanguage==="en"?"LESSONS":"УРОКОВ";
+    const heading=document.createElement("h3");heading.className="lesson-level";heading.textContent=translatedLevel+" · "+group.length+" "+lessonWord;list.append(heading);
     group.forEach(lesson=>{
       const done=stats.lessons.includes(lesson.index),card=document.createElement("div");card.className="card lesson-card";
       const main=document.createElement("div");main.className="lesson-card-main";
       const title=document.createElement("b");title.textContent=(lesson.index+1)+". "+lesson.title;
-      const small=document.createElement("small");small.textContent=lesson.course+" · "+lesson.text.slice(0,100)+"…";
+      const small=document.createElement("small");small.textContent=lesson.course+" · "+lesson.text.slice(0,100)+(lesson.text.length>100?"…":"");
       main.append(title,small);
       const right=document.createElement("div");right.style.display="flex";right.style.alignItems="center";right.style.gap="10px";
-      const status=document.createElement("span");status.className="lesson-status";status.textContent=done?"✓ ПРОЙДЕН":"ДОСТУПЕН";
-      const button=document.createElement("button");button.textContent=done?"Повторить":"Изучить";button.onclick=()=>openLesson(lesson.index);
+      const status=document.createElement("span");status.className="lesson-status";status.textContent=done?"✓ "+(activeLanguage==="de"?"ABGESCHLOSSEN":activeLanguage==="en"?"COMPLETED":"ПРОЙДЕН"):(activeLanguage==="de"?"VERFÜGBAR":activeLanguage==="en"?"AVAILABLE":"ДОСТУПЕН");
+      const button=document.createElement("button");button.textContent=done?(activeLanguage==="de"?"Wiederholen":activeLanguage==="en"?"Review":"Повторить"):(activeLanguage==="de"?"Lernen":activeLanguage==="en"?"Study":"Изучить");button.onclick=()=>openLesson(lesson.index);
       right.append(status,button);card.append(main,right);list.append(card);
     });
   });
   const completed=stats.lessons.length,total=lessons.length;
   $("lessonPathBar").style.width=Math.min(100,completed/total*100)+"%";
-  $("lessonPathText").textContent="Пройдено "+completed+" из "+total+" уроков · "+Math.round(completed/total*100)+"% программы";
+  $("lessonPathText").textContent=activeLanguage==="de"
+    ?"Abgeschlossen "+completed+" von "+total+" Lektionen · "+Math.round(completed/total*100)+"% des Lernprogramms"
+    :activeLanguage==="en"
+      ?"Completed "+completed+" of "+total+" lessons · "+Math.round(completed/total*100)+"% of the programme"
+      :"Пройдено "+completed+" из "+total+" уроков · "+Math.round(completed/total*100)+"% программы";
 }
 let activeLessonIndex=null,lessonAnswerCorrect=false,lessonReviewMode=false;
 function getLessonNotes(){
@@ -1315,27 +1322,28 @@ function renderPersonalCabinet(){
   renderPersonalNotes();
 }
 function openLesson(i){
-  const lesson=lessons[i];if(!lesson)return;
+  const lesson=getLocalizedLesson(i);if(!lesson)return;
   show("lessons");
   activeLessonIndex=i;
   const done=getStats().lessons.includes(i);
   lessonReviewMode=false;lessonAnswerCorrect=false;
   const note=getLessonNotes()[String(i)];
   const noteText=typeof note==="string"?note:(note?.text||"");
+  const tr=translateAcademyText;
   $("lessonPanel").innerHTML=
-    '<span class="pill">УРОВЕНЬ: '+lesson.level.toUpperCase()+'</span>'+
-    '<p class="lesson-level">'+lesson.course.toUpperCase()+' · УРОК '+(i+1)+' / '+lessons.length+'</p>'+
+    '<span class="pill">'+tr("УРОВЕНЬ:")+' '+lesson.level.toLocaleUpperCase(activeLanguage==="de"?"de-DE":"ru-RU")+'</span>'+
+    '<p class="lesson-level">'+lesson.course.toLocaleUpperCase(activeLanguage==="de"?"de-DE":"ru-RU")+' · '+tr("УРОК")+' '+(i+1)+' / '+lessons.length+'</p>'+
     '<h3>'+lesson.title+'</h3><p>'+lesson.text+'</p>'+
-    '<div class="lesson-challenge"><b>Проверка знаний</b><p>'+lesson.question+'</p>'+
+    '<div class="lesson-challenge"><b>'+tr("Проверка знаний")+'</b><p>'+lesson.question+'</p>'+
     lesson.answers.map((answer,j)=>'<button class="lesson-choice" id="lessonChoice'+j+'" onclick="checkLessonAnswer('+i+','+j+')" '+(done?'disabled':'')+'>'+answer+'</button>').join('')+
-    '<p id="lessonCheckResult" class="status" aria-live="polite">'+(done?"Урок уже пройден. Нажми «Повторить урок», чтобы проверить знания ещё раз. Прогресс не изменится.":"Выбери правильный ответ.")+'</p>'+
+    '<p id="lessonCheckResult" class="status" aria-live="polite">'+(done?tr("Урок уже пройден. Нажми «Повторить урок», чтобы проверить знания ещё раз. Прогресс не изменится.") :tr("Выбери правильный ответ."))+'</p>'+
     '<p id="lessonExplanation" class="muted" hidden></p>'+
-    '<div class="controls"><button id="completeLessonButton" class="primary" onclick="completeLesson('+i+')" '+(done?'':'disabled')+'>'+(done?'Повторить урок':'Отметить урок как пройденный')+'</button></div></div>'+
-    '<p class="muted">'+(done?"Результат этого урока уже сохранён в прогрессе.":"После правильного ответа кнопка станет активной. Нажми её, чтобы сохранить урок в прогрессе.")+'</p>'+
-    '<h4>Мои заметки</h4>'+
-    '<textarea id="lessonNote" placeholder="Запиши сюда свои мысли по уроку..." oninput="saveLessonNote('+i+',true)">'+noteText.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</textarea>'+
-    '<div class="controls"><button onclick="saveLessonNote('+i+')">Сохранить заметку</button><button onclick="show(\'account\')">Открыть личный кабинет</button></div>'+
-    '<p id="lessonNoteStatus" class="muted" aria-live="polite">'+(noteText?"Заметка загружена. Изменения автоматически сохраняются при вводе.":"Заметка автоматически сохраняется при вводе.")+'</p>';
+    '<div class="controls"><button id="completeLessonButton" class="primary" onclick="completeLesson('+i+')" '+(done?'':'disabled')+'>'+(done?tr("Повторить урок"):tr("Отметить урок как пройденный"))+'</button></div></div>'+
+    '<p class="muted">'+(done?tr("Результат этого урока уже сохранён в прогрессе."):tr("После правильного ответа кнопка станет активной. Нажми её, чтобы сохранить урок в прогрессе."))+'</p>'+
+    '<h4>'+tr("Мои заметки")+'</h4>'+
+    '<textarea id="lessonNote" placeholder="'+tr("Запиши сюда свои мысли по уроку...")+'" oninput="saveLessonNote('+i+',true)">'+noteText.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</textarea>'+
+    '<div class="controls"><button onclick="saveLessonNote('+i+')">'+tr("Сохранить заметку")+'</button><button onclick="show(\\'account\\')">'+tr("Открыть личный кабинет")+'</button></div>'+
+    '<p id="lessonNoteStatus" class="muted" aria-live="polite">'+tr(noteText?"Заметка загружена. Изменения автоматически сохраняются при вводе.":"Заметка автоматически сохраняется при вводе.")+'</p>';
   $("completeLessonButton").disabled=!done;
   $("lessonExplanation").hidden=true;
 }
@@ -1357,7 +1365,7 @@ function checkLessonAnswer(lessonIndex,answerIndex){
       ?"Верно! Это повторение. Прогресс не изменится. Нажми «Завершить повторение»."
       :"Верно! Теперь нажми «Отметить урок как пройденный», чтобы результат попал в прогресс.")
     :"Это пока неверно. Перечитай объяснение и попробуй ещё раз.";
-  $("lessonExplanation").textContent=lesson.explain;
+  $("lessonExplanation").textContent=translateAcademyText(lesson.explain);
   $("lessonExplanation").hidden=false;
   $("completeLessonButton").textContent=alreadyDone?"Завершить повторение":"Отметить урок как пройденный";
   $("completeLessonButton").disabled=!correct;
@@ -2390,6 +2398,158 @@ de:{
 "Отметить урок как пройденный":"Lektion als abgeschlossen markieren","Повторить урок":"Lektion wiederholen","Завершить повторение":"Wiederholung beenden","Повторение завершено ✓":"Wiederholung abgeschlossen ✓","Режим повторения: ответь на вопрос ещё раз. Прогресс останется прежним.":"Wiederholung: Beantworte die Frage erneut. Dein Fortschritt bleibt unverändert.","Верно! Это повторение. Прогресс не изменится. Нажми «Завершить повторение».":"Richtig! Dies ist nur eine Wiederholung. Dein Fortschritt bleibt unverändert. Klicke auf „Wiederholung beenden“.","Повторение завершено. Прогресс не изменён.":"Wiederholung abgeschlossen. Dein Fortschritt wurde nicht verändert.","Урок уже пройден. Нажми «Повторить урок», чтобы проверить знания ещё раз. Прогресс не изменится.":"Diese Lektion ist bereits abgeschlossen. Klicke auf „Lektion wiederholen“. Dein Fortschritt bleibt unverändert.","Повторение помогает закрепить знания и не меняет сохранённый прогресс.":"Wiederholung festigt dein Wissen und ändert den gespeicherten Fortschritt nicht.","Сохранить заметку":"Notiz speichern","Открыть личный кабинет":"Mein Profil öffnen","Заметка автоматически сохраняется при вводе.":"Die Notiz wird während der Eingabe automatisch gespeichert.","Мои заметки":"Meine Notizen","Урок уже пройден ✓":"Lektion abgeschlossen ✓",
 "ВЕРНО":"RICHTIG","Неверно":"Falsch","Верно!":"Richtig!","Попробуй ещё раз.":"Versuche es erneut.","Не удалось загрузить библиотеку шахматных правил. Проверь доступ к CDN и нажми «Повторить загрузку».":"Die Schachregeln konnten nicht geladen werden. Prüfe den CDN-Zugriff und lade die Seite erneut.",
 "Показать техническую позицию (FEN)":"Technische Stellung anzeigen (FEN)","Показывать заметки":"Notizen anzeigen","Позиция восстановлена. Найди лучший ход.":"Stellung zurückgesetzt. Finde den besten Zug.","Забег окончен. Можно начать новый или вернуться к адаптивной тренировке.":"Lauf beendet. Du kannst einen neuen starten oder zum adaptiven Training zurückkehren."
+"Фундамент дебюта":"Eröffnungsgrundlagen",
+"Расчёт ходов":"Zugberechnung",
+"Тактические мотивы":"Taktische Motive",
+"Позиционная игра":"Positionsspiel",
+"Точные эндшпили":"Technik im Endspiel",
+"Стратегия":"Strategie",
+"Расчёт вариантов":"Variantenberechnung",
+"Турнирная практика":"Turnierpraxis",
+"Развитие фигур":"Figurenentwicklung",
+"Вилка и двойной удар":"Gabel und Doppelangriff",
+"Связка":"Fesselung",
+"Открытое нападение":"Abzugsangriff",
+"План против изолированной пешки":"Plan gegen den isolierten Bauern",
+"Слабые поля и форпост":"Schwache Felder und Vorposten",
+"Активность ладьи":"Turmaktivität",
+"Король в эндшпиле":"Der König im Endspiel",
+"Правило квадрата":"Die Quadratregel",
+"Преимущество двух слонов":"Das Läuferpaar",
+"Профилактика":"Prophylaxe",
+"Расчёт форсированных вариантов":"Berechnung forcierter Varianten",
+"Подготовка к турниру":"Vorbereitung auf das Turnier",
+"В начале партии выводи лёгкие фигуры на активные поля. Старайся не ходить одной фигурой несколько раз без необходимости. Ранний вывод ферзя часто позволяет сопернику развивать фигуры с темпом.":"Entwickle zu Beginn der Partie deine Leichtfiguren auf aktive Felder. Ziehe dieselbe Figur möglichst nicht mehrmals, solange andere Figuren noch nicht entwickelt sind. Eine frühe Damenentwicklung ermöglicht dem Gegner oft, mit Tempo zu entwickeln.",
+"Какие фигуры обычно стоит развивать раньше всего?":"Welche Figuren sollte man in der Regel zuerst entwickeln?",
+"Коней и слонов":"Springer und Läufer",
+"Ферзя и ладьи":"Dame und Türme",
+"Только пешки на фланге":"Nur die Flügelbauern",
+"Кони и слоны быстро включаются в игру. После их развития обычно проще обеспечить безопасность короля и соединить ладьи.":"Springer und Läufer kommen schnell ins Spiel. Nach ihrer Entwicklung lässt sich der König meist leichter sichern und die Türme können verbunden werden.",
+"Центральные поля e4, d4, e5 и d5 особенно важны: фигуры с центральных полей контролируют больше направлений. Центр можно занимать пешками, контролировать фигурами или сочетать оба способа.":"Die Zentralfelder e4, d4, e5 und d5 sind besonders wichtig: Figuren im Zentrum kontrollieren mehr Richtungen. Du kannst das Zentrum mit Bauern besetzen, mit Figuren kontrollieren oder beide Methoden kombinieren.",
+"Почему контроль центра полезен?":"Warum ist die Kontrolle des Zentrums wichtig?",
+"Он даёт фигурам больше пространства и маршрутов":"Sie gibt den Figuren mehr Raum und Bewegungsmöglichkeiten",
+"Он автоматически выигрывает ферзя":"Sie gewinnt automatisch die Dame",
+"Он запрещает сопернику рокировку":"Sie verhindert die Rochade des Gegners",
+"Центр помогает фигурам быстро переходить между флангами и создаёт пространство для манёвров.":"Das Zentrum ermöglicht den Figuren, schnell zwischen den Flügeln zu wechseln, und schafft Raum für Manöver.",
+"Рокировка обычно помогает убрать короля из центра и вывести ладью в игру. Перед рокировкой проверь, не атакованы ли поля короля и не ослабишь ли ты пешечное прикрытие.":"Die Rochade bringt den König meist aus dem Zentrum und entwickelt gleichzeitig einen Turm. Prüfe vorher, ob die Felder des Königs angegriffen sind und ob du seinen Bauernschutz dadurch nicht schwächst.",
+"Какое главное практическое преимущество обычно даёт рокировка?":"Welchen wichtigsten praktischen Vorteil bietet die Rochade normalerweise?",
+"Помогает обезопасить короля и активировать ладью":"Sie bringt den König in Sicherheit und aktiviert den Turm",
+"Позволяет сразу начать атаку ферзём":"Sie ermöglicht sofort einen Angriff mit der Dame",
+"Возвращает взятую пешку":"Sie gewinnt einen geschlagenen Bauern zurück",
+"Рокировка совмещает перемещение короля в более безопасное место с развитием ладьи.":"Die Rochade verbindet den Königszug in eine sicherere Stellung mit der Entwicklung des Turms.",
+"Перед выбором хода проверяй шахи, взятия и прямые угрозы. Этот порядок помогает замечать тактические возможности и не пропускать простые ответы соперника.":"Prüfe vor deiner Zugentscheidung zuerst Schachgebote, dann Schlagzüge und direkte Drohungen. Diese Reihenfolge hilft dir, taktische Möglichkeiten zu erkennen und einfache Antworten des Gegners nicht zu übersehen.",
+"Какие ходы полезно проверять в первую очередь при расчёте?":"Welche Züge sollte man bei der Berechnung zuerst prüfen?",
+"Шахи, взятия и угрозы":"Schachgebote, Schlagzüge und Drohungen",
+"Только ходы пешками":"Nur Bauernzüge",
+"Только ходы ферзём":"Nur Damenzüge",
+"Шахи, взятия и угрозы часто ограничивают ответы соперника и позволяют сузить варианты для расчёта.":"Schachgebote, Schlagzüge und Drohungen schränken die Antworten des Gegners oft ein und helfen, die zu berechnenden Varianten einzugrenzen.",
+"Вилка — это ход, после которого одна фигура одновременно нападает на две или больше целей. Часто вилку создаёт конь, потому что его ход трудно перекрыть.":"Eine Gabel ist ein Zug, nach dem eine Figur gleichzeitig zwei oder mehr Ziele angreift. Häufig setzt ein Springer die Gabel, weil sich sein Angriff nur schwer blockieren lässt.",
+"Как называется нападение одной фигурой сразу на две цели?":"Wie nennt man den Angriff einer Figur auf zwei Ziele gleichzeitig?",
+"Оппозиция":"Opposition",
+"Вилка — разновидность двойного удара. Соперник не всегда может защитить обе цели одним ходом.":"Eine Gabel ist eine Form des Doppelangriffs. Der Gegner kann nicht immer beide Ziele mit einem einzigen Zug verteidigen.",
+"При связке фигура ограничена атакой на более ценную фигуру или короля за ней. Абсолютная связка проходит по линии к королю: связанная фигура не может легально уйти, если откроет шах.":"Bei einer Fesselung ist eine Figur eingeschränkt, weil dahinter eine wertvollere Figur oder der König steht. Bei einer absoluten Fesselung verläuft die Angriffslinie zum König: Die gefesselte Figur darf nicht wegziehen, wenn dadurch Schach entsteht.",
+"Что отличает абсолютную связку?":"Was kennzeichnet eine absolute Fesselung?",
+"За связанной фигурой находится король":"Hinter der gefesselten Figur steht der König",
+"Связанная фигура защищает пешку":"Die gefesselte Figur schützt einen Bauern",
+"Связка всегда выигрывает ферзя":"Eine Fesselung gewinnt immer die Dame",
+"Абсолютная связка связана с королём: ход такой фигуры открыл бы шах, поэтому он запрещён.":"Bei einer absoluten Fesselung steht der König hinter der gefesselten Figur. Ihr Wegziehen würde den König ins Schach stellen und ist deshalb nicht erlaubt.",
+"Открытое нападение возникает, когда уход одной фигуры открывает линию другой фигуры и создаёт новую атаку. Особенно опасно, если открывшаяся фигура даёт шах.":"Ein Abzugsangriff entsteht, wenn eine Figur wegzieht und dadurch die Angriffslinie einer dahinterstehenden Figur öffnet. Besonders gefährlich ist es, wenn die wegziehende Figur zugleich Schach bietet.",
+"Что происходит при открытом нападении?":"Was geschieht bei einem Abzugsangriff?",
+"Уход фигуры открывает атаку другой фигуры":"Der Wegzug einer Figur öffnet den Angriff einer anderen Figur",
+"Король меняется местами с ладьёй":"König und Turm tauschen ihre Plätze",
+"Пешка превращается без продвижения":"Ein Bauer wird ohne Vorziehen umgewandelt",
+"Скрытая за первой фигурой ладья, слон или ферзь получает открытую линию атаки после её перемещения.":"Ein hinter der ersten Figur stehender Turm, Läufer oder eine Dame erhält nach deren Wegzug eine freie Angriffslinie.",
+"Изолированная пешка не имеет соседних пешек на соседних вертикалях. Она может давать пространство и активность, но часто становится целью в эндшпиле. Сторона с изолированной пешкой стремится к активности фигур и продвижению.":"Ein isolierter Bauer hat keine eigenen Bauern auf den benachbarten Linien. Er kann Raum und aktive Figurenstellungen ermöglichen, wird aber im Endspiel häufig zum Angriffsziel. Die Seite mit dem isolierten Bauern strebt deshalb aktive Figuren und einen rechtzeitigen Vorstoß an.",
+"Что обычно полезно стороне, играющей против изолированной пешки?":"Was ist für die Seite, die gegen einen isolierten Bauern spielt, normalerweise sinnvoll?",
+"Блокировать её и атаковать как слабость":"Ihn blockieren und als Schwäche angreifen",
+"Менять все фигуры, не оценивая позицию":"Alle Figuren tauschen, ohne die Stellung zu bewerten",
+"Всегда отдавать за неё ладью":"Immer einen Turm dafür geben",
+"Блокада ограничивает продвижение пешки, а давление на неё заставляет соперника тратить силы на защиту.":"Eine Blockade begrenzt den Vormarsch des Bauern. Durch Druck auf ihn muss der Gegner Kräfte für seine Verteidigung einsetzen.",
+"Слабое поле трудно защитить пешкой. Форпост — сильное поле, часто в центре, где фигура (обычно конь) надёжно закрепляется и мешает сопернику.":"Ein Schwachfeld lässt sich nur schwer mit einem Bauern kontrollieren. Ein Vorposten ist ein starkes Feld, häufig im Zentrum, auf dem sich eine Figur – meist ein Springer – festsetzen und den Gegner unter Druck setzen kann.",
+"Какая фигура часто особенно эффективна на центральном форпосте?":"Welche Figur ist auf einem zentralen Vorposten häufig besonders wirksam?",
+"Конь":"Springer",
+"Король в дебюте":"König in der Eröffnung",
+"Пешка на исходной горизонтали":"Bauer auf der Grundreihe",
+"Конь с форпоста контролирует множество полей и его трудно вытеснить без пешечных слабостей.":"Ein Springer auf einem Vorposten kontrolliert viele Felder und lässt sich nur schwer vertreiben, ohne Bauernschwächen zu schaffen.",
+"В ладейных окончаниях активная ладья часто важнее пассивной защиты пешек. Ищи открытые линии, возможность шаховать короля с тыла и поддерживать проходную пешку.":"In Turmendspielen ist ein aktiver Turm oft wichtiger als die passive Verteidigung von Bauern. Suche nach offenen Linien, Schachgeboten von hinten und Möglichkeiten, einen Freibauern zu unterstützen.",
+"Какой принцип часто важнее в ладейном окончании?":"Welches Prinzip ist im Turmendspiel häufig besonders wichtig?",
+"Спрятать ладью за собственными пешками":"Den Turm hinter den eigenen Bauern verstecken",
+"Не пускать короля в центр":"Den König nicht ins Zentrum lassen",
+"Активная ладья создаёт шахи, атакует пешки и поддерживает собственные проходные.":"Ein aktiver Turm gibt Schach, greift Bauern an und unterstützt die eigenen Freibauern.",
+"Когда ферзи и большая часть фигур разменяны, король становится активной фигурой. Часто его нужно вести в центр и использовать для поддержки пешек.":"Wenn die Damen und die meisten Figuren getauscht sind, wird der König zu einer aktiven Figur. Häufig sollte man ihn ins Zentrum führen und zur Unterstützung der Bauern einsetzen.",
+"Где король обычно должен стать активнее в эндшпиле?":"Wo sollte der König im Endspiel normalerweise aktiver werden?",
+"Ближе к центру и ключевым пешкам":"Näher am Zentrum und an den wichtigen Bauern",
+"На краю доски за пешками":"Am Brettrand hinter den Bauern",
+"На исходном поле до конца партии":"Bis zum Ende der Partie auf seinem Ausgangsfeld",
+"Централизованный король поддерживает проходные пешки, атакует слабости и помогает остановить пешки соперника.":"Ein zentralisierter König unterstützt Freibauern, greift Schwächen an und hilft, gegnerische Freibauern aufzuhalten.",
+"Правило квадрата помогает быстро оценить, успеет ли король догнать проходную пешку. Мысленно построй квадрат от пешки до поля превращения; если король соперника может войти в квадрат своим ходом, он обычно успевает её остановить.":"Mit der Quadratregel lässt sich schnell abschätzen, ob der König einen Freibauern einholen kann. Stelle dir ein Quadrat vom Bauern bis zum Umwandlungsfeld vor. Kann der gegnerische König mit seinem Zug in dieses Quadrat eintreten, kann er den Bauern normalerweise aufhalten.",
+"Для чего используется правило квадрата?":"Wozu dient die Quadratregel?",
+"Чтобы оценить, догонит ли король проходную пешку":"Um abzuschätzen, ob der König einen Freibauern einholen kann",
+"Чтобы определить возможность рокировки":"Um festzustellen, ob eine Rochade möglich ist",
+"Чтобы посчитать ценность слона":"Um den Wert eines Läufers zu bestimmen",
+"Правило квадрата — быстрый способ оценить гонку пешки и короля без полного расчёта вариантов.":"Die Quadratregel ist eine schnelle Möglichkeit, das Rennen zwischen König und Freibauer einzuschätzen, ohne alle Varianten vollständig zu berechnen.",
+"В пешечных окончаниях оппозиция помогает получить доступ короля к ключевым полям. Короли стоят на одной линии с нечётным числом полей между ними, и очередь хода часто определяет, кто уступит дорогу.":"In Bauernendspielen hilft die Opposition dem König, wichtige Felder zu erreichen. Die Könige stehen sich auf einer Linie mit einer ungeraden Zahl von Feldern dazwischen gegenüber. Wer am Zug ist, entscheidet häufig, welcher König ausweichen muss.",
+"Что часто решает борьбу за оппозицию?":"Was entscheidet häufig den Kampf um die Opposition?",
+"Очередь хода и расстояние между королями":"Die Zugfolge und der Abstand zwischen den Königen",
+"Количество ходов ферзём в дебюте":"Die Anzahl der Damenzüge in der Eröffnung",
+"Цвет полей у слона":"Die Feldfarbe des Läufers",
+"Правильная оппозиция заставляет короля соперника уступить ключевые поля и позволяет проникнуть королём вперёд.":"Die richtige Opposition zwingt den gegnerischen König, wichtige Felder aufzugeben, und ermöglicht dem eigenen König das Eindringen.",
+"Два слона могут быть особенно сильны в открытых позициях, где диагонали свободны. В закрытой структуре их дальнобойность часто ограничена пешечными цепями.":"Das Läuferpaar kann in offenen Stellungen besonders stark sein, wenn die Diagonalen frei sind. In einer geschlossenen Bauernstruktur wird die Reichweite der Läufer häufig durch Bauernketten eingeschränkt.",
+"Когда пара слонов обычно наиболее эффективна?":"Wann ist das Läuferpaar normalerweise besonders wirksam?",
+"В открытой позиции с диагоналями":"In einer offenen Stellung mit freien Diagonalen",
+"В полностью закрытой позиции без диагоналей":"In einer vollständig geschlossenen Stellung ohne freie Diagonalen",
+"Только в окончании с одним королём":"Nur in einem Endspiel mit einem einzigen König",
+"Открытые диагонали позволяют обоим слонам одновременно давить на разные участки доски.":"Freie Diagonalen ermöglichen es beiden Läufern, gleichzeitig Druck auf verschiedene Bereiche des Bretts auszuüben.",
+"Профилактический ход ограничивает план соперника до того, как угроза станет непосредственной. Сначала определи, чего хочет соперник, затем найди ход, который уменьшит его возможности.":"Ein prophylaktischer Zug schränkt den Plan des Gegners ein, bevor daraus eine unmittelbare Drohung entsteht. Finde zuerst heraus, was dein Gegner vorhat, und suche dann einen Zug, der seine Möglichkeiten begrenzt.",
+"С чего начинается профилактическое мышление?":"Womit beginnt prophylaktisches Denken?",
+"С оценки плана соперника":"Mit der Einschätzung des gegnerischen Plans",
+"С поиска случайного шаха":"Mit der Suche nach einem beliebigen Schachgebot",
+"С обмена самой активной фигурой":"Mit dem Tausch der aktivsten Figur",
+"Сильный профилактический ход учитывает идею соперника и заранее затрудняет её выполнение.":"Ein guter prophylaktischer Zug berücksichtigt die Idee des Gegners und erschwert ihre Umsetzung im Voraus.",
+"В форсированных вариантах рассчитывай не только свой первый ход, но и лучшие ответы соперника. Ветви, где у соперника есть несколько сильных ответов, требуют особого внимания.":"Berechne in forcierten Varianten nicht nur deinen ersten Zug, sondern auch die besten Antworten des Gegners. Varianten, in denen der Gegner mehrere starke Antworten hat, verdienen besondere Aufmerksamkeit.",
+"Какой ответ соперника следует учитывать в первую очередь?":"Welche Antwort des Gegners sollte man zuerst berücksichtigen?",
+"Самый сильный и наиболее форсированный ответ":"Die stärkste und am stärksten forcierte Antwort",
+"Только тот, который выглядит слабым":"Nur die Antwort, die schwach aussieht",
+"Любой случайный ход":"Irgendeinen beliebigen Zug",
+"Вариант считается надёжным только после проверки наиболее сильных ответов соперника.":"Eine Variante ist erst dann zuverlässig, wenn die stärksten Antworten des Gegners geprüft wurden.",
+"Перед турниром повтори дебютные планы, основные эндшпили и типичные ошибки из собственных партий. Во время игры контролируй время и оставляй запас для критических решений.":"Wiederhole vor einem Turnier deine Eröffnungspläne, wichtige Endspiele und typische Fehler aus deinen eigenen Partien. Behalte während der Partie die Bedenkzeit im Blick und lasse genügend Zeit für kritische Entscheidungen.",
+"Что полезнее всего повторить перед турниром?":"Was sollte man vor einem Turnier am sinnvollsten wiederholen?",
+"Свой дебютный репертуар, типичные ошибки и ключевые эндшпили":"Das eigene Eröffnungsrepertoire, typische Fehler und wichtige Endspiele",
+"Только случайные ловушки":"Nur zufällige Eröffnungsfallen",
+"Только партии, которые закончились быстро":"Nur Partien, die schnell zu Ende gingen",
+"Подготовка по собственным слабым местам и ключевым структурам полезнее случайного заучивания ловушек.":"Die Vorbereitung auf die eigenen Schwächen und wichtige Stellungsstrukturen ist sinnvoller als das zufällige Auswendiglernen von Fallen.",
+"УРОВЕНЬ:":"NIVEAU:",
+"УРОК":"LEKTION",
+"УРОКОВ":"LEKTIONEN",
+"ДОСТУПЕН":"VERFÜGBAR",
+"ДОСТУПНА":"VERFÜGBAR",
+"✓ ПРОЙДЕН":"✓ ABGESCHLOSSEN",
+"ПРОЙДЕН":"ABGESCHLOSSEN",
+"Повторить":"Wiederholen",
+"Изучить":"Lernen",
+"Проверка знаний":"Wissenscheck",
+"Выбери правильный ответ.":"Wähle die richtige Antwort.",
+"Результат этого урока уже сохранён в прогрессе.":"Das Ergebnis dieser Lektion ist bereits gespeichert.",
+"После правильного ответа кнопка станет активной. Нажми её, чтобы сохранить урок в прогрессе.":"Nach einer richtigen Antwort wird die Schaltfläche aktiv. Klicke darauf, um die Lektion in deinem Lernfortschritt zu speichern.",
+"Мои заметки":"Meine Notizen",
+"Запиши сюда свои мысли по уроку...":"Schreibe hier deine Gedanken zur Lektion auf ...",
+"Сохранить заметку":"Notiz speichern",
+"Открыть личный кабинет":"Persönlichen Bereich öffnen",
+"Заметка загружена. Изменения автоматически сохраняются при вводе.":"Die Notiz wurde geladen. Änderungen werden während der Eingabe automatisch gespeichert.",
+"Заметка автоматически сохраняется при вводе.":"Die Notiz wird während der Eingabe automatisch gespeichert.",
+"Заметка сохранена и доступна в личном кабинете.":"Die Notiz wurde gespeichert und ist im persönlichen Bereich verfügbar.",
+"Пустая заметка удалена.":"Die leere Notiz wurde gelöscht.",
+"Верно! Теперь нажми «Отметить урок как пройденный», чтобы результат попал в прогресс.":"Richtig! Klicke jetzt auf „Lektion als abgeschlossen markieren“, damit das Ergebnis in deinem Lernfortschritt gespeichert wird.",
+"Это пока неверно. Перечитай объяснение и попробуй ещё раз.":"Das ist noch nicht richtig. Lies die Erklärung erneut und versuche es noch einmal.",
+"Сначала выбери правильный ответ. Это повторение не изменяет прогресс.":"Wähle zuerst die richtige Antwort. Diese Wiederholung verändert deinen Lernfortschritt nicht.",
+"Сначала правильно ответь на контрольный вопрос.":"Beantworte zuerst die Wissensfrage richtig.",
+"Урок отмечен как пройденный. Прогресс сохранён!":"Die Lektion wurde als abgeschlossen markiert. Dein Lernfortschritt wurde gespeichert!",
+"Урок пройден ✓":"Lektion abgeschlossen ✓",
+"Повторение завершено. Прогресс не изменён.":"Wiederholung abgeschlossen. Dein Lernfortschritt wurde nicht verändert.",
+"Изменено:":"Bearbeitet:",
+"Заметка к уроку":"Notiz zur Lektion",
+"Сохранить изменения":"Änderungen speichern",
+"Удалить":"Löschen",
 },
 en:{
 "Главная":"Home","Играть":"Play","Уроки":"Lessons","Курсы":"Courses","Книга":"Book","ШАХМАТЫ":"CHESS","От первых правил к турнирному мышлению":"From the first rules to tournament thinking","Собственные объяснения, шахматные диаграммы и практические упражнения на русском, немецком и английском языках.":"Original explanations, chess diagrams and practical exercises in Russian, German and English.","ПЕРСОНАЛЬНАЯ ШАХМАТНАЯ АКАДЕМИЯ":"PERSONAL CHESS ACADEMY","Задачи":"Puzzles","Дебюты":"Openings","Практика":"Practice","Анализ PGN":"PGN Analysis","Прогресс":"Progress","Личный кабинет":"Personal cabinet",
@@ -2411,6 +2571,25 @@ en:{
 }
 };
 let activeLanguage=localStorage.getItem("caLanguage")||"ru";
+function translateAcademyText(value){
+  if(typeof value!=="string"||activeLanguage==="ru")return value;
+  const dict=uiTranslations[activeLanguage]||uiTranslations.en;
+  return dict[value]||localizeTextValue(value,activeLanguage);
+}
+function getLocalizedLesson(index){
+  const lesson=lessons[index];
+  if(!lesson)return null;
+  return {
+    ...lesson,
+    title:translateAcademyText(lesson.title),
+    level:translateAcademyText(lesson.level),
+    course:translateAcademyText(lesson.course),
+    text:translateAcademyText(lesson.text),
+    question:translateAcademyText(lesson.question),
+    answers:lesson.answers.map(translateAcademyText),
+    explain:translateAcademyText(lesson.explain)
+  };
+}
 const localizedTextNodes=new WeakMap(),localizedAttributes=new WeakMap();
 function localizeTextValue(source,lang){
   if(lang==="ru")return source;
