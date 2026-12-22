@@ -65,7 +65,15 @@
 .lesson-challenge{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
 .lesson-level{font:11px Arial;letter-spacing:1px;color:var(--gold)}
 
-.lesson-subnav{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 20px;padding:10px;background:#28231d;border:1px solid var(--line);border-radius:12px}
+.lesson-subnav{display:none}
+.training-plan-card,.review-queue-card{margin:0 0 16px}
+.training-plan-card h2,.review-queue-card h2{margin:8px 0}
+.training-plan-list{display:grid;gap:9px;margin-top:12px}
+.training-plan-item{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px;background:#1e1b17;border:1px solid var(--line);border-radius:9px}
+.training-plan-number{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#80643a;color:#fff4dc;font-weight:bold}
+.training-plan-body{min-width:0}
+.training-plan-body p{margin:3px 0 0}
+@media(max-width:600px){.training-plan-item{grid-template-columns:30px minmax(0,1fr)}.training-plan-item button{grid-column:2;justify-self:start}}
 .lesson-subnav button{background:#393126;color:var(--cream);border-color:#5a4a35;padding:9px 14px;font-size:14px}
 .lesson-subnav button.active{background:var(--gold);color:#211a12;border-color:#e1bd78}
 .school-book-cover{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(210px,.95fr);gap:18px;align-items:center;overflow:hidden;padding:clamp(18px,3vw,30px);margin:8px 0 18px;border:1px solid #b98c51;border-radius:14px;background:linear-gradient(125deg,#b96e4d 0%,#8c5038 48%,#382d25 100%);box-shadow:0 12px 30px #0005}
@@ -499,16 +507,10 @@ input,select,textarea{
 <div class="card"><div class="eyebrow">ТАКТИКА</div><div class="num" id="puzzleCount">0</div><h3>Решено задач</h3><div class="bar"><span id="puzzleBar"></span></div></div>
 <div class="card"><div class="eyebrow">ПРАКТИКА</div><div class="num" id="gameCount">0</div><h3>Тренировочных партий</h3></div>
 <div class="card"><div class="eyebrow">ЦЕЛЬ</div><div class="num">♔</div><h3>Турнирная подготовка</h3><p class="muted">Системная работа над качеством решений.</p></div></div>
-<h2 class="section-title">Продолжить обучение</h2><div class="cards"><div class="card"><span class="pill">УРОК</span><h3>Активность фигур</h3><p class="muted">Как улучшать положение фигур и создавать угрозы.</p><button onclick="openLesson(1)">Открыть урок</button></div><div class="card"><span class="pill">ТАКТИКА</span><h3>Вилка конём</h3><p class="muted">Найди ход, который создаёт две угрозы одновременно.</p><button onclick="show('puzzles')">Решать задачи</button></div><div class="card"><span class="pill">ПРАКТИКА</span><h3>Партия против компьютера</h3><p class="muted">Играй белыми против простого встроенного бота.</p><button onclick="newGame()">Начать партию</button></div></div></section>
+<section class="card training-plan-card"><span class="pill">ПЕРСОНАЛЬНЫЙ МАРШРУТ</span><h2>План тренировки</h2><p class="muted">Последовательность занятий с учётом прогресса и сохранённых ошибок.</p><div id="trainingPlanContent" class="training-plan-list"></div></section><section class="card review-queue-card"><span class="pill">РАБОТА НАД ОШИБКАМИ</span><h2>Повторить позиции <span id="reviewQueueCount" class="pill">0</span></h2><p class="muted">Сохраняй сложные позиции из компьютерного разбора и возвращайся к ним позже.</p><div id="reviewQueueList" class="lesson-list"></div></section><h2 class="section-title">Продолжить обучение</h2><div class="cards"><div class="card"><span class="pill">УРОК</span><h3>Активность фигур</h3><p class="muted">Как улучшать положение фигур и создавать угрозы.</p><button onclick="openLesson(1)">Открыть урок</button></div><div class="card"><span class="pill">ТАКТИКА</span><h3>Вилка конём</h3><p class="muted">Найди ход, который создаёт две угрозы одновременно.</p><button onclick="show('puzzles')">Решать задачи</button></div><div class="card"><span class="pill">ПРАКТИКА</span><h3>Партия против компьютера</h3><p class="muted">Играй белыми против простого встроенного бота.</p><button onclick="newGame()">Начать партию</button></div></div></section>
 <section class="view" id="play"><h2 class="section-title">Игровая доска</h2><div class="layout"><div><div class="board" id="board" aria-label="Шахматная доска"></div><div class="controls"><button onclick="undo()">↶ Назад</button><button onclick="resetGame()">↻ Новая партия</button><button onclick="flipBoard()">⇅ Перевернуть</button><button onclick="copyPGN()">Копировать PGN</button><button id="chessSoundToggle" type="button" aria-pressed="true" onclick="toggleChessSound()">🔊 Звук включён</button></div></div><div class="side"><div class="status" id="gameStatus">Ход белых</div><div class="card"><h3>Режим игры</h3><select class="field" id="mode"><option value="two">Игра вдвоём на одном устройстве</option><option value="bot">Против компьютера · Stockfish</option></select><label for="botSkill">Сила компьютера</label><select class="field" id="botSkill"><option value="1">Новичок</option><option value="5">Любитель</option><option value="10" selected>Клубный уровень</option><option value="15">Сильный</option><option value="20">Максимальная сила</option></select><label for="variantMode">Вариант партии</label><select id="variantMode" class="field"><option value="standard">Классические шахматы</option><option value="threecheck">Три шаха</option><option value="koth">Король горы</option></select><label for="timeControl">Контроль времени</label><select id="timeControl" class="field"><option value="off">Без часов</option><option value="60+0">Bullet · 1+0</option><option value="180+0">Blitz · 3+0</option><option value="300+0">Blitz · 5+0</option><option value="600+0">Rapid · 10+0</option><option value="900+10">Rapid · 15+10</option><option value="1800+0">Classical · 30+0</option></select><div class="clock-row"><div class="clock-box" id="whiteClockBox"><small>БЕЛЫЕ</small><strong id="whiteClock">—</strong></div><div class="clock-box" id="blackClockBox"><small>ЧЁРНЫЕ</small><strong id="blackClock">—</strong></div></div><p id="engineStatus" class="muted">Stockfish загружается при первом запуске игры против компьютера.</p><div class="notice">«Три шаха» и «Король горы» — локальные варианты Chess Academy. Контроль времени работает в игре на этом устройстве.</div><div class="controls"><button class="primary" onclick="newGame()">Новая партия</button><button onclick="checkStockfish()">Проверить Stockfish</button></div></div><div class="card"><h3>Ходы</h3><div class="moves" id="moves">Партия ещё не началась.</div></div><div class="notice">Правила ходов проверяются библиотекой chess.js при подключении к интернету. Включены рокировка, взятие на проходе, превращение пешки, шах, мат и пат.</div></div></div></section>
 <section class="view" id="lessons">
-<div class="lesson-subnav" aria-label="Разделы обучения">
-  <button data-lesson-view="lessons" onclick="show('lessons')">Курсы</button>
-  <button data-lesson-view="school" onclick="show('school')">Книга</button>
-  <button data-lesson-view="puzzles" onclick="show('puzzles')">Задачи</button>
-  <button data-lesson-view="openings" onclick="show('openings')">Дебюты</button>
-  <button data-lesson-view="practice" onclick="show('practice')">Практика</button>
-</div>
+
 <h2 class="section-title">Академия · учебный путь</h2>
 <p class="muted">Четыре уровня обучения: от основ до турнирной подготовки. В каждом уроке есть объяснение и контрольный вопрос.</p>
 <div class="card lesson-filters">
@@ -531,13 +533,7 @@ input,select,textarea{
 </div>
 </section>
 <section class="view" id="school">
-<div class="lesson-subnav" aria-label="Разделы обучения">
-  <button data-lesson-view="lessons" onclick="show('lessons')">Курсы</button>
-  <button data-lesson-view="school" onclick="show('school')">Книга</button>
-  <button data-lesson-view="puzzles" onclick="show('puzzles')">Задачи</button>
-  <button data-lesson-view="openings" onclick="show('openings')">Дебюты</button>
-  <button data-lesson-view="practice" onclick="show('practice')">Практика</button>
-</div>
+
   <div class="school-book-cover">
     <div class="school-book-cover-copy">
       <span class="school-book-edition">CHESS ACADEMY · ORIGINAL STUDY BOOK</span>
@@ -582,13 +578,7 @@ input,select,textarea{
   </div>
 </section>
 <section class="view" id="puzzles">
-<div class="lesson-subnav" aria-label="Разделы обучения">
-  <button data-lesson-view="lessons" onclick="show('lessons')">Курсы</button>
-  <button data-lesson-view="school" onclick="show('school')">Книга</button>
-  <button data-lesson-view="puzzles" onclick="show('puzzles')">Задачи</button>
-  <button data-lesson-view="openings" onclick="show('openings')">Дебюты</button>
-  <button data-lesson-view="practice" onclick="show('practice')">Практика</button>
-</div>
+
 <h2 class="section-title">Тактическая тренировка</h2>
 <div class="card puzzle-mode-card">
   <div class="puzzle-mode-grid">
@@ -670,13 +660,7 @@ input,select,textarea{
 </div>
 </section>
 <section class="view" id="openings">
-<div class="lesson-subnav" aria-label="Разделы обучения">
-  <button data-lesson-view="lessons" onclick="show('lessons')">Курсы</button>
-  <button data-lesson-view="school" onclick="show('school')">Книга</button>
-  <button data-lesson-view="puzzles" onclick="show('puzzles')">Задачи</button>
-  <button data-lesson-view="openings" onclick="show('openings')">Дебюты</button>
-  <button data-lesson-view="practice" onclick="show('practice')">Практика</button>
-</div>
+
 <h2 class="section-title">Дебютная библиотека и тренажёр</h2>
 <p class="muted">Изучай основные планы, повторяй ходы и тренируй узнавание дебютов по записи партии.</p>
 <div class="card opening-tools">
@@ -726,13 +710,7 @@ input,select,textarea{
 <div class="cards" id="openingCards"></div>
 </section>
 <section class="view" id="practice">
-<div class="lesson-subnav" aria-label="Разделы обучения">
-  <button data-lesson-view="lessons" onclick="show('lessons')">Курсы</button>
-  <button data-lesson-view="school" onclick="show('school')">Книга</button>
-  <button data-lesson-view="puzzles" onclick="show('puzzles')">Задачи</button>
-  <button data-lesson-view="openings" onclick="show('openings')">Дебюты</button>
-  <button data-lesson-view="practice" onclick="show('practice')">Практика</button>
-</div>
+
 <h2 class="section-title">Практика</h2>
 <p class="muted">Тренируй реальные позиции: эндшпили против Stockfish, собственные позиции по FEN и зрение шахматной доски.</p>
 <div class="cards">
@@ -1241,6 +1219,11 @@ function finishSchoolChapter(){
   $("schoolFinishButton").disabled=true;
   renderSchool();
 }
+function readReviewQueue(){try{const q=JSON.parse(localStorage.getItem("caReviewQueue")||"[]");return Array.isArray(q)?q.filter(x=>x&&typeof x.fen==="string").slice(0,100):[];}catch(e){return [];}}
+function saveReviewPosition(row){const q=readReviewQueue();if(q.some(x=>x.fen===row.beforeFen))return;q.unshift({fen:row.beforeFen,move:engineMoveLabel(row),bestMove:row.bestMoveSan||row.bestMove||"",classification:row.classification});localStorage.setItem("caReviewQueue",JSON.stringify(q.slice(0,100)));renderReviewQueue();}
+function removeReviewPosition(i){const q=readReviewQueue();q.splice(i,1);localStorage.setItem("caReviewQueue",JSON.stringify(q));renderReviewQueue();}
+function renderReviewQueue(){const target=$("reviewQueueList"),count=$("reviewQueueCount");if(!target)return;const q=readReviewQueue();if(count)count.textContent=q.length+" позиций";target.replaceChildren();if(!q.length){const p=document.createElement("p");p.className="muted";p.textContent="Пока нет сохранённых позиций. Добавляй их из компьютерного разбора.";target.append(p);return;}q.forEach((x,i)=>{const row=document.createElement("div");row.className="lesson-card card";const main=document.createElement("div");main.className="lesson-card-main";const title=document.createElement("strong");title.textContent=x.move+" · "+x.classification;const desc=document.createElement("small");desc.textContent="Лучший ход: "+(x.bestMove||"не указан");main.append(title,desc);const actions=document.createElement("div");actions.className="controls";const open=document.createElement("button");open.textContent="Открыть позицию";open.addEventListener("click",()=>{show("play");loadEngineReviewPosition(x.fen);});const del=document.createElement("button");del.textContent="Убрать";del.addEventListener("click",()=>removeReviewPosition(i));actions.append(open,del);row.append(main,actions);target.append(row);});}
+function renderTrainingPlan(){const target=$("trainingPlanContent");if(!target)return;const stats=getStats(),t=readTacticProgress(),q=readReviewQueue(),total=t.correct+t.wrong,accuracy=total?t.correct/total:0;const tasks=[{title:"Продолжи курс",detail:stats.lessons.length?"Закрепи знания следующим уроком.":"Начни с базового курса.",view:"lessons",button:"Открыть курсы"},{title:"Тактическая разминка",detail:accuracy<.6?"Сосредоточься на точности и проверяй угрозы.":"Решай задачи без спешки.",view:"puzzles",button:"Решать задачи"},{title:"Повтори сложные позиции",detail:q.length?"Сохранено позиций: "+q.length+".":"Добавляй ошибки из анализа партии.",view:"home",button:"Показать позиции"},{title:"Сыграй тренировочную партию",detail:"После партии проверь критические моменты.",view:"play",button:"Начать партию"}];target.replaceChildren();tasks.forEach((x,i)=>{const row=document.createElement("div");row.className="training-plan-item";const n=document.createElement("span");n.className="training-plan-number";n.textContent=String(i+1);const body=document.createElement("div");body.className="training-plan-body";const title=document.createElement("strong");title.textContent=x.title;const detail=document.createElement("p");detail.className="muted";detail.textContent=x.detail;body.append(title,detail);const button=document.createElement("button");button.textContent=x.button;button.addEventListener("click",()=>{if(i===2){renderReviewQueue();return;}show(x.view);});row.append(n,body,button);target.append(row);});}
 function show(id){
   const lessonViews=["lessons","school","puzzles","openings","practice"];
   const isLessonView=lessonViews.includes(id);
@@ -1250,12 +1233,13 @@ function show(id){
   if(id==="play"){renderBoard();startClockTimer();}
   if(id==="progress"){renderArchive();renderAchievements();renderAnalytics();}
   if(id==="account")renderPersonalCabinet();
+  if(id==="home"){renderTrainingPlan();renderReviewQueue();}
   if(id==="school")renderSchool();
   if(id==="openings"){renderOpenings();renderOpeningStudySelect();}
   if(id==="lessons")renderLessons();
 }
 $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-view]');if(b)show(b.dataset.view)});
-function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();updateChessSoundToggle();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderSchool();renderOpenings();renderOpeningStudySelect();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics();initMateTrainer()}
+function init(){renderTrainingPlan();renderReviewQueue();if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();updateChessSoundToggle();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderSchool();renderOpenings();renderOpeningStudySelect();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics();initMateTrainer()}
 
 function snapshotVariant(){variantHistory.push({winner:variantWinner,reason:variantEndReason,checks:{...threeCheckCount}});}
 function snapshotClock(){clockHistory.push({ms:{...clockMs},active:clockActiveColor,enabled:clockEnabled,increment:clockIncrementMs});}
@@ -2611,6 +2595,7 @@ async function analyzePGNwithEngine(){
       const line=document.createElement("p");
       line.textContent=analysisText("Главная линия Stockfish:")+" "+(row.bestLineSan.length?row.bestLineSan.join(" "):analysisText("Главная линия не была получена."));
       details.append(line);
+      const saveBtn=document.createElement("button");saveBtn.type="button";saveBtn.textContent="Добавить в повторение";saveBtn.addEventListener("click",()=>saveReviewPosition(row));details.append(saveBtn);
 
       const btn=document.createElement("button");
       btn.type="button";btn.textContent=analysisText("Открыть позицию");
