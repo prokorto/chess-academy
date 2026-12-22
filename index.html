@@ -2042,6 +2042,11 @@ function transformFen(fen,mode){
 function transformUci(uci,mode){
   return transformSquare(uci.slice(0,2),mode)+transformSquare(uci.slice(2,4),mode)+uci.slice(4);
 }
+// Keep every coordinate in the teaching text aligned with the transformed board.
+function transformPuzzleText(value,mode){
+  if(typeof value!=="string"||mode==="normal")return value;
+  return value.replace(/\\b([a-h][1-8])\\b/gi,match=>transformSquare(match.toLowerCase(),mode));
+}
 function buildPuzzleBank(){
   const allTransforms=[["normal","Обычная позиция"],["mirror-files","Зеркально по вертикали"],["mirror-ranks","Зеркально по горизонтали"],["rotate-180","Поворот доски"]];
   const bank=[];
@@ -2086,7 +2091,11 @@ function buildPuzzleBank(){
         }
         if(!clear)continue;
       }
-      bank.push({...seed,id:seed.id+"-"+mode,fen,solution,target,attacker,transformation:mode});
+      const transformedText={};
+      for(const key of ["title","prompt","explanation","lessonTitle","lessonIdea","lessonTakeaway"]){
+        if(typeof seed[key]==="string")transformedText[key]=transformPuzzleText(seed[key],mode);
+      }
+      bank.push({...seed,...transformedText,id:seed.id+"-"+mode,fen,solution,target,attacker,transformation:mode});
     }catch(error){console.warn("Skipped invalid tactic seed:",seed.id,mode,error);}
     }
   }
