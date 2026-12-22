@@ -458,6 +458,13 @@ input,select,textarea{
   .school-paper .school-diagram .sq{font-size:clamp(28px,8vw,34px)}
 }
 
+
+.engine-review-list{padding-left:24px;margin:12px 0}
+.engine-review-list>li{padding:8px 0;border-bottom:1px solid var(--line)}
+.engine-review-item{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.engine-review-item summary{cursor:pointer;font-weight:700;line-height:1.55}
+.engine-review-item p{margin:10px 0;overflow-wrap:anywhere;line-height:1.55}
+.engine-review-item button{margin-top:5px}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="logo">♞</div><div><h1>CHESS ACADEMY</h1><div class="sub">PERSONAL CHESS TRAINING</div></div></div><label class="language-control" aria-label="Язык интерфейса"><span>Язык</span><select id="languageSelect" class="field" onchange="setLanguage(this.value)"><option value="ru">Русский</option><option value="de">Deutsch</option><option value="en">English</option></select></label></header>
@@ -2346,9 +2353,15 @@ function analyzePGN(){
   }
 }
 function engineScoreForWhite(score,turn){if(score===null||score===undefined)return null;return turn==="w"?score:-score;}
+function analysisText(key){
+  return typeof translateAcademyText==="function"?translateAcademyText(key):key;
+}
 function formatEngineScore(score){
-  if(score===null||score===undefined)return "нет оценки";
-  if(Math.abs(score)>=99000){const moves=Math.round((100000-Math.abs(score))/1000);return (score>0?"Мат белым за ":"Мат чёрным за ")+Math.max(1,moves);}
+  if(score===null||score===undefined)return analysisText("нет оценки");
+  if(Math.abs(score)>=99000){
+    const moves=Math.max(1,Math.round((100000-Math.abs(score))/1000));
+    return (score>0?analysisText("Мат белым за"):analysisText("Мат чёрным за"))+moves;
+  }
   return (score>0?"+":"")+(score/100).toFixed(2);
 }
 function classifyEngineLoss(loss,bestMatch){
@@ -2359,36 +2372,119 @@ function classifyEngineLoss(loss,bestMatch){
   if(loss<=180)return "Ошибка";
   return "Зевок";
 }
+function engineUciLineToSan(fen,uciLine,maxPlies=8){
+  if(!uciLine||typeof Chess!=="function")return [];
+  let board;
+  try{board=new Chess(fen);}catch(error){return [];}
+  const san=[];
+  for(const token of String(uciLine).trim().split(/\s+/).slice(0,maxPlies)){
+    const match=token.match(/^([a-h][1-8])([a-h][1-8])([qrbn])?$/i);
+    if(!match)break;
+    try{
+      const move=board.move({from:match[1].toLowerCase(),to:match[2].toLowerCase(),...(match[3]?{promotion:match[3].toLowerCase()}:{})});
+      if(!move)break;
+      san.push(move.san);
+    }catch(error){break;}
+  }
+  return san;
+}
+function getStockfishPrincipalVariation(fen,result){
+  const lines=(result?.lines||[]).filter(line=>/^info /.test(line)&&/\bpv\s+/.test(line));
+  const ranked=lines.slice().sort((a,b)=>{
+    const da=Number((a.match(/\bdepth\s+(\d+)/)||[])[1]||0);
+    const db=Number((b.match(/\bdepth\s+(\d+)/)||[])[1]||0);
+    return da-db;
+  });
+  const selected=ranked[ranked.length-1]||result?.info||"";
+  const pv=(selected.match(/\bpv\s+(.+)$/)||[])[1]||"";
+  const bestLine=engineUciLineToSan(fen,pv,8);
+  const bestMoveSan=engineUciLineToSan(fen,result?.bestMove,1)[0]||bestLine[0]||"";
+  return {bestLine,bestMoveSan,pv};
+}
+function engineMoveLabel(row){
+  return row.color==="w"?row.moveNo+". "+row.san:row.moveNo+"... "+row.san;
+}
+function explainEngineMove(row){
+  const value=row.loss===null?null:(row.loss/100).toFixed(2);
+  let why,how;
+  if(row.classification==="Лучший"){
+    why=analysisText("Этот ход совпал с первым выбором Stockfish.");
+    how=analysisText("Сравни сыгранный ход с главной линией. Перед следующим ходом проверь все шахи, взятия и угрозы соперника.");
+  }else if(row.classification==="Хороший"){
+    why=analysisText("Оценка изменилась незначительно: серьёзного ухудшения движок не видит.");
+    how=analysisText("После выбора лучшего хода просчитай ответ соперника до спокойной позиции, а не только один полуход.");
+  }else if(row.classification==="Неточность"){
+    why=analysisText("По расчёту Stockfish ход уступает лучшему примерно на {loss} пешки.").replace("{loss}",value||"—");
+    how=analysisText("Сравни сыгранный ход с главной линией. Перед следующим ходом проверь все шахи, взятия и угрозы соперника.");
+  }else if(row.classification==="Ошибка"){
+    why=analysisText("По расчёту Stockfish этот ход заметно ухудшает позицию — примерно на {loss} пешки.").replace("{loss}",value||"—");
+    how=analysisText("Проверь, не пропускает ли сыгранный ход форсированный ответ: шах, взятие или прямую угрозу.");
+  }else if(row.classification==="Зевок"){
+    why=analysisText("Движок оценивает этот ход как крупную потерю — примерно {loss} пешки.").replace("{loss}",value||"—");
+    how=analysisText("Перед следующим ходом обязательно проверь шахи, взятия и прямые угрозы соперника, затем пересчитай его лучший ответ.");
+  }else{
+    why=analysisText("Надёжной оценки для этой позиции не получено.");
+    how=analysisText("Сравни сыгранный ход с главной линией и проверь форсированные ответы соперника.");
+  }
+  return {why,how};
+}
 async function analyzePGNwithEngine(){
   const raw=$("pgnInput").value.trim(),button=$("engineAnalysisButton"),box=$("engineAnalysisResult");
-  if(!raw){box.textContent="Сначала вставь и проверь PGN партии.";return;}
+  if(!raw){box.textContent=analysisText("Сначала вставь и проверь PGN партии.");return;}
   if(button.disabled)return;
   button.disabled=true;lastEngineReviewPositions=[];
   try{
-    const source=new Chess();source.loadPgn(raw);
+    const source=new Chess();
+    source.loadPgn(raw);
+    const headers=source.header()||{};
     const moves=source.history({verbose:true});
-    if(!moves.length){box.textContent="В этой PGN нет ходов для анализа.";return;}
-    const review=new Chess();const evaluations=[];
-    box.textContent="Загружаю Stockfish 19...";
+    if(!moves.length){box.textContent=analysisText("В этой PGN нет ходов для анализа.");return;}
+
+    // Respect PGN SetUp/FEN headers. A game may start from an endgame or a custom position.
+    if(headers.SetUp==="1"&&!headers.FEN){
+      throw new Error(analysisText("В заголовке PGN указан SetUp=1, но отсутствует FEN."));
+    }
+    const initialFen=headers.FEN||new Chess().fen();
+    const review=new Chess(initialFen);
+    const evaluations=[];
+    const setupNote=headers.FEN?analysisText("Партия начинается с позиции из FEN в заголовке PGN."):"";
+
+    box.textContent=analysisText("Загружаю Stockfish 19...");
     await loadStockfishEngine();
-    const skill=12,moveTime=180;
+    const skill=12,moveTime=250;
     for(let i=0;i<moves.length;i++){
       const beforeFen=review.fen(),turn=review.turn();
-      box.textContent="Stockfish анализирует ход "+(i+1)+" из "+moves.length+"…";
+      box.textContent=analysisText("Stockfish анализирует ход {current} из {total}…")
+        .replace("{current}",String(i+1)).replace("{total}",String(moves.length));
       const result=await searchStockfish(beforeFen,moveTime,skill);
       const played=moves[i],uci=played.from+played.to+(played.promotion||"");
+      const variation=getStockfishPrincipalVariation(beforeFen,result);
       const applied=review.move({from:played.from,to:played.to,promotion:played.promotion});
-      if(!applied)throw new Error("Не удалось воспроизвести ход "+(i+1)+".");
+      if(!applied){
+        throw new Error(analysisText("Не удалось воспроизвести ход {move} ({san}) из позиции PGN.")
+          .replace("{move}",String(i+1)).replace("{san}",played.san));
+      }
       evaluations.push({
-        beforeFen,turn,moveNo:played.color==="w"?Math.ceil((i+1)/2):Math.floor((i+1)/2),
+        beforeFen,turn,
+        moveNo:played.color==="w"?Math.ceil((i+1)/2):Math.floor((i+1)/2),
         color:played.color,san:played.san,uci,bestMove:result.bestMove,
+        bestMoveSan:variation.bestMoveSan,bestLineSan:variation.bestLine,
         beforeWhite:engineScoreForWhite(result.score,turn),info:result.info
       });
     }
-    box.textContent="Оцениваю последнюю позицию…";
-    const finalResult=await searchStockfish(review.fen(),moveTime,skill);
+
+    box.textContent=analysisText("Оцениваю последнюю позицию…");
+    let finalScore=null;
+    if(review.isCheckmate()){
+      finalScore=-100000;
+    }else if(review.isGameOver()){
+      finalScore=0;
+    }else{
+      const finalResult=await searchStockfish(review.fen(),moveTime,skill);
+      finalScore=finalResult.score;
+    }
     const afterScores=evaluations.slice(1).map(item=>item.beforeWhite);
-    afterScores.push(engineScoreForWhite(finalResult.score,review.turn()));
+    afterScores.push(engineScoreForWhite(finalScore,review.turn()));
     const rows=evaluations.map((item,i)=>{
       const afterWhite=afterScores[i];
       let loss=null;
@@ -2400,33 +2496,83 @@ async function analyzePGNwithEngine(){
       return {...item,afterWhite,loss,classification:classifyEngineLoss(loss,bestMatch)};
     });
     lastEngineReviewPositions=rows;
+
     const counts={};
     rows.forEach(row=>counts[row.classification]=(counts[row.classification]||0)+1);
-    const errors=(counts["Ошибка"]||0)+(counts["Зевок"]||0);
-    const inaccuracies=counts["Неточность"]||0;
-    const top=rows.filter(row=>["Ошибка","Зевок","Неточность"].includes(row.classification)).sort((a,b)=>(b.loss||0)-(a.loss||0)).slice(0,12);
     const wrap=document.createElement("div");
     const summary=document.createElement("p");
-    summary.textContent="Разобрано "+rows.length+" полуходов. Лучшие: "+(counts["Лучший"]||0)+", ошибки и зевки: "+errors+", неточности: "+inaccuracies+". Оценка по ограниченному времени поиска — ориентировочная.";
+    summary.textContent=analysisText("Разобрано ходов: {total}. Лучшие: {best}, хорошие: {good}, неточности: {inaccuracies}, ошибки: {errors}, зевки: {blunders}.")
+      .replace("{total}",String(rows.length))
+      .replace("{best}",String(counts["Лучший"]||0))
+      .replace("{good}",String(counts["Хороший"]||0))
+      .replace("{inaccuracies}",String(counts["Неточность"]||0))
+      .replace("{errors}",String(counts["Ошибка"]||0))
+      .replace("{blunders}",String(counts["Зевок"]||0));
     wrap.append(summary);
+    if(setupNote){
+      const setup=document.createElement("p");setup.className="muted";setup.textContent=setupNote;wrap.append(setup);
+    }
+
+    const heading=document.createElement("h4");
+    heading.textContent=analysisText("Разбор каждого хода");
+    wrap.append(heading);
     const list=document.createElement("ol");
-    top.forEach(row=>{
-      const li=document.createElement("li");
-      li.textContent=(row.color==="w"?row.moveNo+". ":"… ")+row.san+" — "+row.classification+" (потеря около "+(row.loss===null?"—":(row.loss/100).toFixed(2)+" пешки")+") · лучший ход: "+row.bestMove;
-      const btn=document.createElement("button");btn.textContent="Открыть позицию";btn.style.marginLeft="8px";
-      btn.onclick=()=>loadEngineReviewPosition(row.beforeFen);
-      li.append(btn);list.append(li);
+    list.className="engine-review-list";
+    rows.forEach(row=>{
+      const item=document.createElement("li");
+      const details=document.createElement("details");
+      details.className="engine-review-item";
+      const moveSummary=document.createElement("summary");
+      const lossLabel=row.loss===null?"—":(row.loss/100).toFixed(2)+" "+analysisText("пешки");
+      moveSummary.textContent=engineMoveLabel(row)+" — "+analysisText(row.classification)+" · "+analysisText("Потеря оценки:")+" "+lossLabel;
+      details.append(moveSummary);
+
+      const evaluation=document.createElement("p");
+      evaluation.textContent=analysisText("Оценка до хода:")+" "+formatEngineScore(row.beforeWhite)
+        +" · "+analysisText("Оценка после хода:")+" "+formatEngineScore(row.afterWhite);
+      details.append(evaluation);
+
+      const explanation=explainEngineMove(row);
+      const why=document.createElement("p");
+      why.textContent=analysisText("Почему:")+" "+explanation.why;
+      details.append(why);
+      const how=document.createElement("p");
+      how.textContent=analysisText("Как улучшить:")+" "+explanation.how;
+      details.append(how);
+
+      const best=document.createElement("p");
+      best.textContent=analysisText("Лучший ход Stockfish:")+" "+(row.bestMoveSan||row.bestMove||analysisText("не определён"));
+      details.append(best);
+
+      const line=document.createElement("p");
+      line.textContent=analysisText("Главная линия Stockfish:")+" "+(row.bestLineSan.length?row.bestLineSan.join(" "):analysisText("Главная линия не была получена."));
+      details.append(line);
+
+      const btn=document.createElement("button");
+      btn.type="button";btn.textContent=analysisText("Открыть позицию");
+      btn.addEventListener("click",()=>loadEngineReviewPosition(row.beforeFen));
+      details.append(btn);
+      item.append(details);list.append(item);
     });
     wrap.append(list);
-    const note=document.createElement("p");note.className="muted";note.textContent="Это машинная оценка на небольшой глубине и ограниченном времени, а не официальная точность Chess.com или FIDE.";
+
+    const note=document.createElement("p");
+    note.className="muted";
+    note.textContent=analysisText("Категории «Хороший», «Неточность», «Ошибка» и «Зевок» основаны на внутренней шкале Chess Academy и являются ориентировочными, а не официальными оценками FIDE.");
     wrap.append(note);
+    if(review.isGameOver()){
+      const terminal=document.createElement("p");terminal.className="muted";
+      terminal.textContent=analysisText("Позиция после последнего хода завершена: движок оценивает мат или ничью по правилам.");
+      wrap.append(terminal);
+    }
     box.replaceChildren(wrap);
   }catch(error){
-    box.textContent="Не удалось провести компьютерный анализ: "+(error.message||error);
+    box.textContent=analysisText("Не удалось провести компьютерный анализ: ")+(error.message||error);
   }finally{
     button.disabled=false;
   }
 }
+
 function loadEngineReviewPosition(fen){
   try{
     game=new Chess(fen);gameSaved=false;archiveViewing=false;archiveResultLabel="";selected=null;pendingPromotion=null;history=[];botThinking=false;configureGameSession(false);show("play");renderBoard();
@@ -3086,7 +3232,46 @@ de:{
 "Звук включён":"Ton eingeschaltet",
 "Звук выключен":"Ton ausgeschaltet",
 "Нажми, чтобы выключить звуки ходов.":"Klicken, um die Zuggeräusche auszuschalten.",
-"Нажми, чтобы включить звуки ходов.":"Klicken, um die Zuggeräusche einzuschalten.",
+"Нажми, чтобы включить звуки ходов.":"Klicken, um die Zuggeräusche einzuschalten.","Лучший":"Лучший",
+"Хороший":"Хороший",
+"Неточность":"Неточность",
+"Ошибка":"Ошибка",
+"Зевок":"Зевок",
+"Оценка недоступна":"Оценка недоступна",
+"нет оценки":"нет оценки",
+"Мат белым за":"Мат белым за",
+"Мат чёрным за":"Мат чёрным за",
+"Почему:":"Почему:",
+"Как улучшить:":"Как улучшить:",
+"Лучший ход Stockfish:":"Лучший ход Stockfish:",
+"Главная линия Stockfish:":"Главная линия Stockfish:",
+"Оценка до хода:":"Оценка до хода:",
+"Оценка после хода:":"Оценка после хода:",
+"Потеря оценки:":"Потеря оценки:",
+"Открыть позицию":"Открыть позицию",
+"не определён":"не определён",
+"Этот ход совпал с первым выбором Stockfish.":"Этот ход совпал с первым выбором Stockfish.",
+"Оценка изменилась незначительно: серьёзного ухудшения движок не видит.":"Оценка изменилась незначительно: серьёзного ухудшения движок не видит.",
+"По расчёту Stockfish ход уступает лучшему примерно на {loss} пешки.":"По расчёту Stockfish ход уступает лучшему примерно на {loss} пешки.",
+"По расчёту Stockfish этот ход заметно ухудшает позицию — примерно на {loss} пешки.":"По расчёту Stockfish этот ход заметно ухудшает позицию — примерно на {loss} пешки.",
+"Движок оценивает этот ход как крупную потерю — примерно {loss} пешки.":"Движок оценивает этот ход как крупную потерю — примерно {loss} пешки.",
+"Надёжной оценки для этой позиции не получено.":"Надёжной оценки для этой позиции не получено.",
+"Сравни сыгранный ход с главной линией. Перед следующим ходом проверь все шахи, взятия и угрозы соперника.":"Сравни сыгранный ход с главной линией. Перед следующим ходом проверь все шахи, взятия и угрозы соперника.",
+"Проверь, не пропускает ли сыгранный ход форсированный ответ: шах, взятие или прямую угрозу.":"Проверь, не пропускает ли сыгранный ход форсированный ответ: шах, взятие или прямую угрозу.",
+"После выбора лучшего хода просчитай ответ соперника до спокойной позиции, а не только один полуход.":"После выбора лучшего хода просчитай ответ соперника до спокойной позиции, а не только один полуход.",
+"Разобрано ходов: {total}. Лучшие: {best}, хорошие: {good}, неточности: {inaccuracies}, ошибки: {errors}, зевки: {blunders}.":"Разобрано ходов: {total}. Лучшие: {best}, хорошие: {good}, неточности: {inaccuracies}, ошибки: {errors}, зевки: {blunders}.",
+"Stockfish анализирует ход {current} из {total}…":"Stockfish анализирует ход {current} из {total}…",
+"Загружаю Stockfish 19...":"Загружаю Stockfish 19...",
+"Оцениваю последнюю позицию…":"Оцениваю последнюю позицию…",
+"Партия начинается с позиции из FEN в заголовке PGN.":"Партия начинается с позиции из FEN в заголовке PGN.",
+"В заголовке PGN указан SetUp=1, но отсутствует FEN.":"В заголовке PGN указан SetUp=1, но отсутствует FEN.",
+"Не удалось воспроизвести ход {move} ({san}) из позиции PGN.":"Не удалось воспроизвести ход {move} ({san}) из позиции PGN.",
+"Главная линия не была получена.":"Главная линия не была получена.",
+"Категории «Хороший», «Неточность», «Ошибка» и «Зевок» основаны на внутренней шкале Chess Academy и являются ориентировочными, а не официальными оценками FIDE.":"Категории «Хороший», «Неточность», «Ошибка» и «Зевок» основаны на внутренней шкале Chess Academy и являются ориентировочными, а не официальными оценками FIDE.",
+"Позиция после последнего хода завершена: движок оценивает мат или ничью по правилам.":"Позиция после последнего хода завершена: движок оценивает мат или ничью по правилам.",
+"До хода":"До хода",
+"После хода":"После хода",
+
 },
 en:{
 "Главная":"Home","Играть":"Play","Уроки":"Lessons","Курсы":"Courses","Книга":"Book","ШАХМАТЫ":"CHESS","От первых правил к турнирному мышлению":"From the first rules to tournament thinking","Собственные объяснения, шахматные диаграммы и практические упражнения на русском, немецком и английском языках.":"Original explanations, chess diagrams and practical exercises in Russian, German and English.","ПЕРСОНАЛЬНАЯ ШАХМАТНАЯ АКАДЕМИЯ":"PERSONAL CHESS ACADEMY","Задачи":"Puzzles","Дебюты":"Openings","Практика":"Practice","Анализ PGN":"PGN Analysis","Прогресс":"Progress","Личный кабинет":"Personal cabinet",
@@ -3108,7 +3293,85 @@ en:{
 "Звук включён":"Sound on",
 "Звук выключен":"Sound off",
 "Нажми, чтобы выключить звуки ходов.":"Click to turn move sounds off.",
-"Нажми, чтобы включить звуки ходов.":"Click to turn move sounds on."
+"Нажми, чтобы включить звуки ходов.":"Click to turn move sounds on.",
+"Лучший":"Bester Zug",
+"Хороший":"Gut",
+"Неточность":"Ungenauigkeit",
+"Ошибка":"Fehler",
+"Зевок":"Patzer",
+"Оценка недоступна":"Bewertung nicht verfügbar",
+"нет оценки":"keine Bewertung",
+"Мат белым за":"Matt für Weiß in ",
+"Мат чёрным за":"Matt für Schwarz in ",
+"Почему:":"Warum:",
+"Как улучшить:":"Wie wird es besser:",
+"Лучший ход Stockfish:":"Bester Zug von Stockfish:",
+"Главная линия Stockfish:":"Hauptvariante von Stockfish:",
+"Оценка до хода:":"Bewertung vor dem Zug:",
+"Оценка после хода:":"Bewertung nach dem Zug:",
+"Потеря оценки:":"Bewertungsverlust:",
+"Открыть позицию":"Stellung öffnen",
+"не определён":"nicht ermittelt",
+"Этот ход совпал с первым выбором Stockfish.":"Dieser Zug entspricht der ersten Wahl von Stockfish.",
+"Оценка изменилась незначительно: серьёзного ухудшения движок не видит.":"Die Bewertung hat sich nur geringfügig verändert; die Engine sieht keine wesentliche Verschlechterung.",
+"По расчёту Stockfish ход уступает лучшему примерно на {loss} пешки.":"Laut Stockfish ist dieser Zug ungefähr {loss} Bauern schlechter als der beste Zug.",
+"По расчёту Stockfish этот ход заметно ухудшает позицию — примерно на {loss} пешки.":"Laut Stockfish verschlechtert dieser Zug die Stellung deutlich – um etwa {loss} Bauern.",
+"Движок оценивает этот ход как крупную потерю — примерно {loss} пешки.":"Die Engine bewertet diesen Zug als großen Fehler – etwa {loss} Bauern.",
+"Надёжной оценки для этой позиции не получено.":"Für diese Stellung konnte keine zuverlässige Bewertung ermittelt werden.",
+"Сравни сыгранный ход с главной линией. Перед следующим ходом проверь все шахи, взятия и угрозы соперника.":"Vergleiche deinen Zug mit der Hauptvariante. Prüfe vor dem nächsten Zug alle Schachgebote, Schlagzüge und Drohungen des Gegners.",
+"Проверь, не пропускает ли сыгранный ход форсированный ответ: шах, взятие или прямую угрозу.":"Prüfe, ob dein Zug eine forcierte Antwort übersieht: Schachgebot, Schlagzug oder direkte Drohung.",
+"После выбора лучшего хода просчитай ответ соперника до спокойной позиции, а не только один полуход.":"Berechne nach der Wahl des besten Zuges auch die Antwort des Gegners bis zu einer stabilen Stellung – nicht nur einen Halbzug.",
+"Разобрано ходов: {total}. Лучшие: {best}, хорошие: {good}, неточности: {inaccuracies}, ошибки: {errors}, зевки: {blunders}.":"Analysierte Züge: {total}. Beste: {best}, gute: {good}, Ungenauigkeiten: {inaccuracies}, Fehler: {errors}, Patzer: {blunders}.",
+"Stockfish анализирует ход {current} из {total}…":"Stockfish analysiert Zug {current} von {total}…",
+"Загружаю Stockfish 19...":"Stockfish 19 wird geladen …",
+"Оцениваю последнюю позицию…":"Die Schlussstellung wird bewertet …",
+"Партия начинается с позиции из FEN в заголовке PGN.":"Die Partie beginnt mit der FEN-Stellung aus dem PGN-Kopf.",
+"В заголовке PGN указан SetUp=1, но отсутствует FEN.":"Im PGN-Kopf steht SetUp=1, aber die FEN-Angabe fehlt.",
+"Не удалось воспроизвести ход {move} ({san}) из позиции PGN.":"Zug {move} ({san}) konnte aus der PGN-Ausgangsstellung nicht nachgespielt werden.",
+"Главная линия не была получена.":"Es wurde keine Hauptvariante geliefert.",
+"Категории «Хороший», «Неточность», «Ошибка» и «Зевок» основаны на внутренней шкале Chess Academy и являются ориентировочными, а не официальными оценками FIDE.":"Die Kategorien „Gut“, „Ungenauigkeit“, „Fehler“ und „Patzer“ beruhen auf einer internen Skala der Chess Academy. Sie sind Richtwerte und keine offiziellen FIDE-Bewertungen.",
+"Позиция после последнего хода завершена: движок оценивает мат или ничью по правилам.":"Die Stellung nach dem letzten Zug ist beendet: Die Engine berücksichtigt Matt oder Remis nach den Schachregeln.",
+"До хода":"Vor dem Zug",
+"После хода":"Nach dem Zug",
+"Лучший":"Best",
+"Хороший":"Good",
+"Неточность":"Inaccuracy",
+"Ошибка":"Mistake",
+"Зевок":"Blunder",
+"Оценка недоступна":"Evaluation unavailable",
+"нет оценки":"no evaluation",
+"Мат белым за":"White is mated in ",
+"Мат чёрным за":"Black is mated in ",
+"Почему:":"Why:",
+"Как улучшить:":"How to improve:",
+"Лучший ход Stockfish:":"Stockfish best move:",
+"Главная линия Stockfish:":"Stockfish principal variation:",
+"Оценка до хода:":"Evaluation before the move:",
+"Оценка после хода:":"Evaluation after the move:",
+"Потеря оценки:":"Evaluation loss:",
+"Открыть позицию":"Open position",
+"не определён":"not determined",
+"Этот ход совпал с первым выбором Stockfish.":"This move matches Stockfish's top choice.",
+"Оценка изменилась незначительно: серьёзного ухудшения движок не видит.":"The evaluation changed only slightly; the engine sees no major deterioration.",
+"По расчёту Stockfish ход уступает лучшему примерно на {loss} пешки.":"Stockfish estimates that this move is about {loss} pawns worse than the best move.",
+"По расчёту Stockfish этот ход заметно ухудшает позицию — примерно на {loss} пешки.":"Stockfish estimates that this move noticeably worsens the position by about {loss} pawns.",
+"Движок оценивает этот ход как крупную потерю — примерно {loss} пешки.":"The engine evaluates this as a major loss of about {loss} pawns.",
+"Надёжной оценки для этой позиции не получено.":"A reliable evaluation for this position was not obtained.",
+"Сравни сыгранный ход с главной линией. Перед следующим ходом проверь все шахи, взятия и угрозы соперника.":"Compare your move with the principal variation. Before your next move, check all checks, captures and threats for both sides.",
+"Проверь, не пропускает ли сыгранный ход форсированный ответ: шах, взятие или прямую угрозу.":"Check whether your move misses a forcing reply: a check, capture or direct threat.",
+"После выбора лучшего хода просчитай ответ соперника до спокойной позиции, а не только один полуход.":"After choosing the best move, calculate the opponent's reply until the position settles, not just one half-move.",
+"Разобрано ходов: {total}. Лучшие: {best}, хорошие: {good}, неточности: {inaccuracies}, ошибки: {errors}, зевки: {blunders}.":"Moves analysed: {total}. Best: {best}, good: {good}, inaccuracies: {inaccuracies}, mistakes: {errors}, blunders: {blunders}.",
+"Stockfish анализирует ход {current} из {total}…":"Stockfish is analysing move {current} of {total}…",
+"Загружаю Stockfish 19...":"Loading Stockfish 19...",
+"Оцениваю последнюю позицию…":"Evaluating the final position…",
+"Партия начинается с позиции из FEN в заголовке PGN.":"The game starts from the FEN position in the PGN headers.",
+"В заголовке PGN указан SetUp=1, но отсутствует FEN.":"The PGN header contains SetUp=1 but has no FEN.",
+"Не удалось воспроизвести ход {move} ({san}) из позиции PGN.":"Could not replay move {move} ({san}) from the PGN starting position.",
+"Главная линия не была получена.":"The principal variation was not returned.",
+"Категории «Хороший», «Неточность», «Ошибка» и «Зевок» основаны на внутренней шкале Chess Academy и являются ориентировочными, а не официальными оценками FIDE.":"The labels Good, Inaccuracy, Mistake and Blunder use Chess Academy's internal scale. They are estimates, not official FIDE evaluations.",
+"Позиция после последнего хода завершена: движок оценивает мат или ничью по правилам.":"The final position is terminal: the engine accounts for checkmate or a rule-based draw.",
+"До хода":"Before move",
+"После хода":"After move"
 }
 };
 let activeLanguage=localStorage.getItem("caLanguage")||"ru";
