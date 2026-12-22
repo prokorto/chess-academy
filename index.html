@@ -245,7 +245,7 @@
 <div class="card"><div class="eyebrow">ПРАКТИКА</div><div class="num" id="gameCount">0</div><h3>Тренировочных партий</h3></div>
 <div class="card"><div class="eyebrow">ЦЕЛЬ</div><div class="num">♔</div><h3>Турнирная подготовка</h3><p class="muted">Системная работа над качеством решений.</p></div></div>
 <h2 class="section-title">Продолжить обучение</h2><div class="cards"><div class="card"><span class="pill">УРОК</span><h3>Активность фигур</h3><p class="muted">Как улучшать положение фигур и создавать угрозы.</p><button onclick="openLesson(1)">Открыть урок</button></div><div class="card"><span class="pill">ТАКТИКА</span><h3>Вилка конём</h3><p class="muted">Найди ход, который создаёт две угрозы одновременно.</p><button onclick="show('puzzles')">Решать задачи</button></div><div class="card"><span class="pill">ПРАКТИКА</span><h3>Партия против компьютера</h3><p class="muted">Играй белыми против простого встроенного бота.</p><button onclick="newGame()">Начать партию</button></div></div></section>
-<section class="view" id="play"><h2 class="section-title">Игровая доска</h2><div class="layout"><div><div class="board" id="board" aria-label="Шахматная доска"></div><div class="controls"><button onclick="undo()">↶ Назад</button><button onclick="resetGame()">↻ Новая партия</button><button onclick="flipBoard()">⇅ Перевернуть</button><button onclick="copyPGN()">Копировать PGN</button></div></div><div class="side"><div class="status" id="gameStatus">Ход белых</div><div class="card"><h3>Режим игры</h3><select class="field" id="mode"><option value="two">Игра вдвоём на одном устройстве</option><option value="bot">Против компьютера · Stockfish</option></select><label for="botSkill">Сила компьютера</label><select class="field" id="botSkill"><option value="1">Новичок</option><option value="5">Любитель</option><option value="10" selected>Клубный уровень</option><option value="15">Сильный</option><option value="20">Максимальная сила</option></select><label for="variantMode">Вариант партии</label><select id="variantMode" class="field"><option value="standard">Классические шахматы</option><option value="threecheck">Три шаха</option><option value="koth">Король горы</option></select><label for="timeControl">Контроль времени</label><select id="timeControl" class="field"><option value="off">Без часов</option><option value="60+0">Bullet · 1+0</option><option value="180+0">Blitz · 3+0</option><option value="300+0">Blitz · 5+0</option><option value="600+0">Rapid · 10+0</option><option value="900+10">Rapid · 15+10</option><option value="1800+0">Classical · 30+0</option></select><div class="clock-row"><div class="clock-box" id="whiteClockBox"><small>БЕЛЫЕ</small><strong id="whiteClock">—</strong></div><div class="clock-box" id="blackClockBox"><small>ЧЁРНЫЕ</small><strong id="blackClock">—</strong></div></div><p id="engineStatus" class="muted">Stockfish загружается при первом запуске игры против компьютера.</p><div class="notice">«Три шаха» и «Король горы» — локальные варианты Chess Academy. Контроль времени работает в игре на этом устройстве.</div><div class="controls"><button class="primary" onclick="newGame()">Новая партия</button><button onclick="checkStockfish()">Проверить Stockfish</button></div></div><div class="card"><h3>Ходы</h3><div class="moves" id="moves">Партия ещё не началась.</div></div><div class="notice">Правила ходов проверяются библиотекой chess.js при подключении к интернету. Включены рокировка, взятие на проходе, превращение пешки, шах, мат и пат.</div></div></div></section>
+<section class="view" id="play"><h2 class="section-title">Игровая доска</h2><div class="layout"><div><div class="board" id="board" aria-label="Шахматная доска"></div><div class="controls"><button onclick="undo()">↶ Назад</button><button onclick="resetGame()">↻ Новая партия</button><button onclick="flipBoard()">⇅ Перевернуть</button><button onclick="copyPGN()">Копировать PGN</button><button id="chessSoundToggle" type="button" aria-pressed="true" onclick="toggleChessSound()">🔊 Звук включён</button></div></div><div class="side"><div class="status" id="gameStatus">Ход белых</div><div class="card"><h3>Режим игры</h3><select class="field" id="mode"><option value="two">Игра вдвоём на одном устройстве</option><option value="bot">Против компьютера · Stockfish</option></select><label for="botSkill">Сила компьютера</label><select class="field" id="botSkill"><option value="1">Новичок</option><option value="5">Любитель</option><option value="10" selected>Клубный уровень</option><option value="15">Сильный</option><option value="20">Максимальная сила</option></select><label for="variantMode">Вариант партии</label><select id="variantMode" class="field"><option value="standard">Классические шахматы</option><option value="threecheck">Три шаха</option><option value="koth">Король горы</option></select><label for="timeControl">Контроль времени</label><select id="timeControl" class="field"><option value="off">Без часов</option><option value="60+0">Bullet · 1+0</option><option value="180+0">Blitz · 3+0</option><option value="300+0">Blitz · 5+0</option><option value="600+0">Rapid · 10+0</option><option value="900+10">Rapid · 15+10</option><option value="1800+0">Classical · 30+0</option></select><div class="clock-row"><div class="clock-box" id="whiteClockBox"><small>БЕЛЫЕ</small><strong id="whiteClock">—</strong></div><div class="clock-box" id="blackClockBox"><small>ЧЁРНЫЕ</small><strong id="blackClock">—</strong></div></div><p id="engineStatus" class="muted">Stockfish загружается при первом запуске игры против компьютера.</p><div class="notice">«Три шаха» и «Король горы» — локальные варианты Chess Academy. Контроль времени работает в игре на этом устройстве.</div><div class="controls"><button class="primary" onclick="newGame()">Новая партия</button><button onclick="checkStockfish()">Проверить Stockfish</button></div></div><div class="card"><h3>Ходы</h3><div class="moves" id="moves">Партия ещё не началась.</div></div><div class="notice">Правила ходов проверяются библиотекой chess.js при подключении к интернету. Включены рокировка, взятие на проходе, превращение пешки, шах, мат и пат.</div></div></div></section>
 <section class="view" id="lessons">
 <div class="lesson-subnav" aria-label="Разделы обучения">
   <button data-lesson-view="lessons" onclick="show('lessons')">Курсы</button>
@@ -586,6 +586,8 @@
 const $=id=>document.getElementById(id);
 let Chess = null;
 let game=null,selected=null,flipped=false,history=[],botThinking=false,pendingPromotion=null;
+let chessAudioContext=null;
+let chessSoundEnabled=(()=>{try{return localStorage.getItem("caChessSoundEnabled")!=="false";}catch(error){return true;}})();
 let lastAnalyzedPGN="", correctedPGN="";
 let stockfishWorker=null,stockfishLoading=null,stockfishBlobUrl=null,engineWaiters=[],engineLineListeners=[],lastEngineReviewPositions=[];let gameSaved=false;
 let activeVariant="standard",variantWinner=null,variantEndReason="",threeCheckCount={w:0,b:0},variantHistory=[];let archiveViewing=false,archiveResultLabel="";
@@ -945,7 +947,7 @@ function show(id){
   if(id==="lessons")renderLessons();
 }
 $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-view]');if(b)show(b.dataset.view)});
-function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderSchool();renderOpenings();renderOpeningStudySelect();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics()}
+function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();updateChessSoundToggle();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderSchool();renderOpenings();renderOpeningStudySelect();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics()}
 
 function snapshotVariant(){variantHistory.push({winner:variantWinner,reason:variantEndReason,checks:{...threeCheckCount}});}
 function snapshotClock(){clockHistory.push({ms:{...clockMs},active:clockActiveColor,enabled:clockEnabled,increment:clockIncrementMs});}
@@ -1051,12 +1053,13 @@ function renderBoard(){
   $("moves").textContent=game.history().length?game.history().reduce((a,m,i)=>a+(i%2===0?Math.floor(i/2+1)+". ":"")+m+" ",""):"Партия ещё не началась.";
   renderClock();
 }
-function squareClick(sq){if(!game||game.isGameOver()||variantWinner||archiveViewing||botThinking||pendingPromotion)return;let p=game.get(sq);if(selected){let moving=game.get(selected);if(moving&&moving.type==='p'&&(sq[1]==='8'||sq[1]==='1')&&game.moves({square:selected,verbose:true}).some(m=>m.to===sq)){pendingPromotion={from:selected,to:sq};let side=game.turn();let types=['q','r','b','n'];$('promotionModal').querySelectorAll('.promotion-options button').forEach((btn,i)=>{btn.textContent=types[i]==='p'?'♟︎':glyph.b[types[i]];btn.style.color=side==='w'?'#fffaf0':'#191714';btn.style.webkitTextFillColor=side==='w'?'#fffaf0':'#191714';btn.style.textShadow=side==='w'?'0 1px 2px #30291f':'0 1px 1px #000';btn.style.webkitTextStroke=side==='w'?'.65px #765a37':'.45px #e9d8b7'});$('promotionModal').classList.add('open');$('promotionModal').querySelector('.promotion-options button').focus();return}let move;try{move=game.move({from:selected,to:sq})}catch(e){}if(move){afterPlayerMove();return}if(p&&p.color===game.turn()){selected=sq}else selected=null}else if(p&&p.color===game.turn())selected=sq;renderBoard()}
-function completePromotion(piece){if(!pendingPromotion||!game)return;let move;try{move=game.move({from:pendingPromotion.from,to:pendingPromotion.to,promotion:piece})}catch(e){}pendingPromotion=null;$('promotionModal').classList.remove('open');if(move){afterPlayerMove()}else{selected=null;renderBoard()}}
+function squareClick(sq){if(!game||game.isGameOver()||variantWinner||archiveViewing||botThinking||pendingPromotion)return;unlockChessAudio();let p=game.get(sq);if(selected){let moving=game.get(selected);if(moving&&moving.type==='p'&&(sq[1]==='8'||sq[1]==='1')&&game.moves({square:selected,verbose:true}).some(m=>m.to===sq)){pendingPromotion={from:selected,to:sq};let side=game.turn();let types=['q','r','b','n'];$('promotionModal').querySelectorAll('.promotion-options button').forEach((btn,i)=>{btn.textContent=types[i]==='p'?'♟︎':glyph.b[types[i]];btn.style.color=side==='w'?'#fffaf0':'#191714';btn.style.webkitTextFillColor=side==='w'?'#fffaf0':'#191714';btn.style.textShadow=side==='w'?'0 1px 2px #30291f':'0 1px 1px #000';btn.style.webkitTextStroke=side==='w'?'.65px #765a37':'.45px #e9d8b7'});$('promotionModal').classList.add('open');$('promotionModal').querySelector('.promotion-options button').focus();return}let move;try{move=game.move({from:selected,to:sq})}catch(e){}if(move){afterPlayerMove();return}if(p&&p.color===game.turn()){selected=sq}else selected=null}else if(p&&p.color===game.turn())selected=sq;renderBoard()}
+function completePromotion(piece){if(!pendingPromotion||!game)return;unlockChessAudio();let move;try{move=game.move({from:pendingPromotion.from,to:pendingPromotion.to,promotion:piece})}catch(e){}pendingPromotion=null;$('promotionModal').classList.remove('open');if(move){afterPlayerMove()}else{selected=null;renderBoard()}}
 function cancelPromotion(){pendingPromotion=null;$('promotionModal').classList.remove('open');selected=null;renderBoard()}
 function afterPlayerMove(){
   const mover=game.turn()==="w"?"b":"w";
   history.push(game.fen());applyVariantAfterMove(mover);switchClockAfterMove(mover);
+  playChessPositionSound(game);
   selected=null;renderBoard();
   if(variantWinner||game.isGameOver()){finishGame();return;}
   if($("mode").value==="bot"&&game.turn()==="b")setTimeout(()=>botMove(),250);
@@ -1174,11 +1177,12 @@ async function botMove(){
     const move=activeGame.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
     if(!move)throw new Error("Движок предложил нелегальный ход.");
     history.push(activeGame.fen());applyVariantAfterMove("b");switchClockAfterMove("b");
+    playChessPositionSound(activeGame);
     $("engineStatus").textContent="Stockfish 19 · "+result.info.replace(/^info\s+/,"");
   }catch(error){
     if(game===activeGame&&!variantWinner&&!gameSaved){
       const fallback=randomLegalBotMove(activeGame);
-      if(fallback&&!variantWinner&&!gameSaved){history.push(activeGame.fen());applyVariantAfterMove("b");switchClockAfterMove("b");$("engineStatus").textContent="Stockfish недоступен; временно сделан случайный легальный ход.";}
+      if(fallback&&!variantWinner&&!gameSaved){history.push(activeGame.fen());applyVariantAfterMove("b");switchClockAfterMove("b");playChessPositionSound(activeGame);$("engineStatus").textContent="Stockfish недоступен; временно сделан случайный легальный ход.";}
       else $("engineStatus").textContent="Не удалось сделать ход.";
     }
   }finally{
@@ -1452,6 +1456,7 @@ function renderOpeningStudyStats(){
   target.textContent="Разучено дебютов: "+learned+" из "+openings.length+" · Повторений: "+completed+" · Ошибок в тренировках: "+errors+".";
 }
 function studyOpening(id){
+  unlockChessAudio();
   const select=$("openingStudySelect");
   if(select)select.value=id;
   $("openingStudyPanel").hidden=false;
@@ -1478,6 +1483,7 @@ function advanceOpeningStudy(){
     const reply=openingStudyMoves[openingStudyIndex];
     const applied=openingStudyGame.move({from:reply.from,to:reply.to,promotion:reply.promotion});
     if(!applied){$("openingStudyStatus").textContent="Не удалось воспроизвести ход "+reply.san+". Проверь линию дебюта.";return;}
+    playChessPositionSound(openingStudyGame);
     openingStudyIndex++;
   }
   openingStudySelected=null;openingStudyHintLevel=0;renderOpeningStudyBoard();
@@ -1506,6 +1512,7 @@ function renderOpeningStudyBoard(){
 }
 function clickOpeningStudySquare(square){
   if(!openingStudyGame||openingStudyComplete)return;
+  unlockChessAudio();
   const piece=openingStudyGame.get(square);
   if(!openingStudySelected){
     if(piece&&piece.color===openingStudySide){openingStudySelected=square;renderOpeningStudyBoard();}
@@ -1523,6 +1530,7 @@ function clickOpeningStudySquare(square){
     openingStudySelected=null;renderOpeningStudyBoard();return;
   }
   const played=openingStudyGame.move({from:candidate.from,to:candidate.to,promotion:candidate.promotion});
+  playChessPositionSound(openingStudyGame);
   openingStudyIndex++;openingStudySelected=null;
   $("openingStudyStatus").textContent="Верно: "+played.san+".";
   advanceOpeningStudy();
@@ -1539,6 +1547,7 @@ function showOpeningStudyMove(){
   if(!openingStudyGame||openingStudyComplete||openingStudyIndex>=openingStudyMoves.length)return;
   const move=openingStudyMoves[openingStudyIndex],played=openingStudyGame.move({from:move.from,to:move.to,promotion:move.promotion});
   if(!played)return;
+  unlockChessAudio();playChessPositionSound(openingStudyGame);
   openingStudyAssisted=true;openingStudyIndex++;openingStudySelected=null;
   $("openingStudyStatus").textContent="Показан ход: "+played.san+". Постарайся запомнить его идею.";
   advanceOpeningStudy();
@@ -1930,6 +1939,7 @@ function renderPuzzleBoard(){
 }
 function clickPuzzleSquare(square){
   if(!puzzleGame||puzzleSolved)return;
+  unlockChessAudio();
   const piece=puzzleGame.get(square);
   if(!puzzleSelected){
     if(piece&&piece.color===puzzleGame.turn()){puzzleSelected=square;renderPuzzleBoard();}
@@ -1940,6 +1950,7 @@ function clickPuzzleSquare(square){
     const move=choices[0],uci=move.from+move.to+(move.promotion||"");
     if(uci===activePuzzle.solution){
       const done=puzzleGame.move({from:move.from,to:move.to,promotion:move.promotion});
+      playChessPositionSound(puzzleGame);
       puzzleSolved=true;puzzleSelected=null;recordTacticAttempt(true);renderPuzzleBoard();
       $("puzzleFeedback").textContent="Верно! Правильный ход: "+done.san+".";
       $("puzzleExplanation").textContent=activePuzzle.explanation;
@@ -2835,6 +2846,10 @@ de:{
 "Сохрани пять завершённых партий.":"Speichere fünf abgeschlossene Partien.",
 "Зоркий глаз":"Scharfes Auge",
 "Набери 20 правильных ответов за минуту в тренажёре зрения.":"Erreiche 20 richtige Antworten in einer Minute im Brettkoordinaten-Trainer.",
+"Звук включён":"Ton eingeschaltet",
+"Звук выключен":"Ton ausgeschaltet",
+"Нажми, чтобы выключить звуки ходов.":"Klicken, um die Zuggeräusche auszuschalten.",
+"Нажми, чтобы включить звуки ходов.":"Klicken, um die Zuggeräusche einzuschalten.",
 },
 en:{
 "Главная":"Home","Играть":"Play","Уроки":"Lessons","Курсы":"Courses","Книга":"Book","ШАХМАТЫ":"CHESS","От первых правил к турнирному мышлению":"From the first rules to tournament thinking","Собственные объяснения, шахматные диаграммы и практические упражнения на русском, немецком и английском языках.":"Original explanations, chess diagrams and practical exercises in Russian, German and English.","ПЕРСОНАЛЬНАЯ ШАХМАТНАЯ АКАДЕМИЯ":"PERSONAL CHESS ACADEMY","Задачи":"Puzzles","Дебюты":"Openings","Практика":"Practice","Анализ PGN":"PGN Analysis","Прогресс":"Progress","Личный кабинет":"Personal cabinet",
@@ -2852,10 +2867,81 @@ en:{
 "Мой прогресс":"My progress","Задач решено":"Puzzles solved","Партий завершено":"Games completed","Рейтинг тактики":"Puzzle rating","Точность решений":"Accuracy","Достижения":"Achievements","Архив партий":"Game archive","Завершённые партии сохраняются в браузере. Можно открыть PGN снова или продолжить разбор.":"Completed games are saved in the browser. You can reopen the PGN or continue analysing.","Резервная копия данных":"Data backup","Экспорт включает уроки, тактический рейтинг, повторение ошибок, тренажёр зрения и архив партий. Пока данные хранятся на этом устройстве.":"The export includes lessons, puzzle rating, mistake review, board trainer and game archive. Data is currently stored on this device.","Экспортировать прогресс":"Export progress","Импортировать прогресс":"Import progress",
 "Сохранённых заметок":"Saved notes","Партий в архиве":"Games in archive","МОЙ ПРОФИЛЬ":"MY PROFILE","Личные данные":"Personal details","Имя профиля":"Profile name","Сохранить профиль":"Save profile","Профиль, заметки и прогресс пока сохраняются в браузере на этом устройстве. Для входа с другого устройства и облачной синхронизации понадобится серверная авторизация.":"Your profile, notes and progress are currently saved in this browser on this device. Server authentication is needed for access from other devices and cloud sync.","Мои заметки по урокам":"My lesson notes","Здесь собраны заметки, которые ты сохраняешь в уроках. Их можно исправлять или удалять.":"Your saved lesson notes appear here. You can edit or delete them.","Твой учебный прогресс будет отображаться здесь.":"Your learning progress will appear here.","Открыть подробную статистику":"Open detailed statistics",
 "Отметить урок как пройденный":"Mark lesson as completed","Повторить урок":"Review lesson","Завершить повторение":"Finish review","Повторение завершено ✓":"Review completed ✓","Режим повторения: ответь на вопрос ещё раз. Прогресс останется прежним.":"Review mode: answer the question again. Your saved progress will remain unchanged.","Верно! Это повторение. Прогресс не изменится. Нажми «Завершить повторение».":"Correct! This is review only. Your progress will not change. Select “Finish review”.","Повторение завершено. Прогресс не изменён.":"Review completed. Your progress has not changed.","Урок уже пройден. Нажми «Повторить урок», чтобы проверить знания ещё раз. Прогресс не изменится.":"This lesson is already completed. Select “Review lesson” to practise again. Your progress will not change.","Повторение помогает закрепить знания и не меняет сохранённый прогресс.":"Review helps reinforce learning and does not change saved progress.","Сохранить заметку":"Save note","Открыть личный кабинет":"Open personal cabinet","Заметка автоматически сохраняется при вводе.":"The note is saved automatically as you type.","Мои заметки":"My notes","Урок уже пройден ✓":"Lesson completed ✓",
-"Показать техническую позицию (FEN)":"Show technical position (FEN)","Позиция восстановлена. Найди лучший ход.":"Position reset. Find the best move.","Забег окончен. Можно начать новый или вернуться к адаптивной тренировке.":"Run finished. Start a new one or return to adaptive training."
+"Показать техническую позицию (FEN)":"Show technical position (FEN)","Позиция восстановлена. Найди лучший ход.":"Position reset. Find the best move.","Забег окончен. Можно начать новый или вернуться к адаптивной тренировке.":"Run finished. Start a new one or return to adaptive training.",
+"Звук включён":"Sound on",
+"Звук выключен":"Sound off",
+"Нажми, чтобы выключить звуки ходов.":"Click to turn move sounds off.",
+"Нажми, чтобы включить звуки ходов.":"Click to turn move sounds on."
 }
 };
 let activeLanguage=localStorage.getItem("caLanguage")||"ru";
+
+function updateChessSoundToggle(){
+  const button=$("chessSoundToggle");
+  if(!button)return;
+  const key=chessSoundEnabled?"Звук включён":"Звук выключен";
+  button.textContent=(chessSoundEnabled?"🔊 ":"🔇 ")+translateAcademyText(key);
+  button.setAttribute("aria-pressed",chessSoundEnabled?"true":"false");
+  button.title=translateAcademyText(chessSoundEnabled
+    ?"Нажми, чтобы выключить звуки ходов."
+    :"Нажми, чтобы включить звуки ходов.");
+}
+function toggleChessSound(){
+  chessSoundEnabled=!chessSoundEnabled;
+  try{localStorage.setItem("caChessSoundEnabled",String(chessSoundEnabled));}catch(error){}
+  if(chessSoundEnabled)unlockChessAudio();
+  updateChessSoundToggle();
+}
+function unlockChessAudio(){
+  if(!chessSoundEnabled)return null;
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return null;
+  try{
+    if(!chessAudioContext)chessAudioContext=new AudioContextClass();
+    if(chessAudioContext.state==="suspended"){
+      const resumed=chessAudioContext.resume();
+      if(resumed&&typeof resumed.catch==="function")resumed.catch(()=>{});
+    }
+    return chessAudioContext;
+  }catch(error){return null;}
+}
+function playChessTone(context,frequency,offset,duration,volume,waveform="triangle",endFrequency=null){
+  const start=context.currentTime+0.025+offset;
+  const oscillator=context.createOscillator(),gain=context.createGain();
+  oscillator.type=waveform;
+  oscillator.frequency.setValueAtTime(frequency,start);
+  if(endFrequency&&endFrequency>0)oscillator.frequency.exponentialRampToValueAtTime(endFrequency,start+duration);
+  gain.gain.setValueAtTime(0.0001,start);
+  gain.gain.exponentialRampToValueAtTime(volume,start+0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001,start+duration);
+  oscillator.connect(gain);gain.connect(context.destination);
+  oscillator.start(start);oscillator.stop(start+duration+0.02);
+}
+function playChessSound(kind){
+  if(!chessSoundEnabled)return;
+  const context=unlockChessAudio();if(!context)return;
+  try{
+    if(kind==="mate"){
+      playChessTone(context,660,0,0.18,0.045,"triangle");
+      playChessTone(context,494,0.20,0.20,0.047,"triangle");
+      playChessTone(context,370,0.42,0.30,0.050,"triangle");
+    }else if(kind==="check"){
+      playChessTone(context,690,0,0.12,0.038,"sine");
+      playChessTone(context,930,0.15,0.14,0.042,"sine");
+    }else{
+      playChessTone(context,480,0,0.065,0.028,"triangle",330);
+      playChessTone(context,235,0,0.045,0.009,"sine",180);
+    }
+  }catch(error){console.debug("Chess Academy: audio playback unavailable",error);}
+}
+function playChessPositionSound(position){
+  if(!chessSoundEnabled||!position)return;
+  try{
+    if(typeof position.isCheckmate==="function"&&position.isCheckmate())playChessSound("mate");
+    else if(typeof position.isCheck==="function"&&position.isCheck())playChessSound("check");
+    else playChessSound("move");
+  }catch(error){console.debug("Chess Academy: could not classify the position sound",error);}
+}
 function translateAcademyText(value){
   if(typeof value!=="string"||activeLanguage==="ru")return value;
   const dict=uiTranslations[activeLanguage]||uiTranslations.en;
@@ -2924,6 +3010,7 @@ function setLanguage(language){
     en:"Chess Academy — Chess Academy"
   };
   document.title=titles[activeLanguage];
+  updateChessSoundToggle();
   if(typeof renderLessons==="function")renderLessons();
   if(typeof renderSchool==="function")renderSchool();
   if(activeLessonIndex!==null&&$("lessons")?.classList.contains("active")&&typeof openLesson==="function")openLesson(activeLessonIndex);
