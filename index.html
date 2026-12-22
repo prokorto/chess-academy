@@ -2550,6 +2550,9 @@ de:{
 "Заметка к уроку":"Notiz zur Lektion",
 "Сохранить изменения":"Änderungen speichern",
 "Удалить":"Löschen",
+"Контроль центра":"Kontrolle des Zentrums",
+"Безопасность короля":"Königssicherheit",
+"Шах, взятие и угроза":"Schachgebot, Schlagzug und Drohung",
 },
 en:{
 "Главная":"Home","Играть":"Play","Уроки":"Lessons","Курсы":"Courses","Книга":"Book","ШАХМАТЫ":"CHESS","От первых правил к турнирному мышлению":"From the first rules to tournament thinking","Собственные объяснения, шахматные диаграммы и практические упражнения на русском, немецком и английском языках.":"Original explanations, chess diagrams and practical exercises in Russian, German and English.","ПЕРСОНАЛЬНАЯ ШАХМАТНАЯ АКАДЕМИЯ":"PERSONAL CHESS ACADEMY","Задачи":"Puzzles","Дебюты":"Openings","Практика":"Practice","Анализ PGN":"PGN Analysis","Прогресс":"Progress","Личный кабинет":"Personal cabinet",
@@ -2639,7 +2642,9 @@ function setLanguage(language){
     en:"Chess Academy — Chess Academy"
   };
   document.title=titles[activeLanguage];
+  if(typeof renderLessons==="function")renderLessons();
   if(typeof renderSchool==="function")renderSchool();
+  if(activeLessonIndex!==null&&$("lessons")?.classList.contains("active")&&typeof openLesson==="function")openLesson(activeLessonIndex);
 }
 function initLanguageSelector(){
   const selector=$("languageSelect");
