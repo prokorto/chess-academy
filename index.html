@@ -556,15 +556,209 @@ function getStats(){
 }
 function setStats(s){localStorage.setItem('caStats',JSON.stringify(s));renderStats()}
 function renderStats(){let s=getStats();$('lessonCount').textContent=s.lessons.length;$('puzzleCount').textContent=s.puzzles;$('gameCount').textContent=s.games;$('lessonBar').style.width=Math.min(100,s.lessons.length/lessons.length*100)+'%';$('puzzleBar').style.width=Math.min(100,s.puzzles/30*100)+'%';$('pLessons').textContent=s.lessons.length;$('pPuzzles').textContent=s.puzzles;$('pGames').textContent=s.games}
+
+let schoolCourseId=null,schoolChapterId=null,schoolAnswerCorrect=false;
+const schoolLabels={
+ru:{
+contents:"Содержание",back:"← К направлениям",open:"Открыть направление",continue:"Продолжить",chapter:"ГЛАВА",key:"Главная мысль",diagram:"Позиционная диаграмма",question:"Проверка знаний",mark:"Отметить главу пройденной",done:"Глава пройдена ✓",previous:"← Предыдущая",next:"Следующая →",answerCorrect:"Верно! Прочитай объяснение и отметь главу пройденной.",answerWrong:"Пока неверно. Прочитай пояснение и попробуй ещё раз.",already:"Эта глава уже сохранена в твоём прогрессе. Её можно повторять.",saved:"Глава отмечена как пройденная. Прогресс сохранён!",progress:"Пройдено",of:"из",chapters:"глав",empty:"Выбери главу из содержания слева.",language:"Язык учебника совпадает с языком сайта."
+},
+de:{
+contents:"Inhalt",back:"← Zur Themenübersicht",open:"Thema öffnen",continue:"Fortsetzen",chapter:"KAPITEL",key:"Kernaussage",diagram:"Stellungsdiagramm",question:"Wissenscheck",mark:"Kapitel als abgeschlossen markieren",done:"Kapitel abgeschlossen ✓",previous:"← Zurück",next:"Weiter →",answerCorrect:"Richtig! Lies die Erklärung und markiere das Kapitel als abgeschlossen.",answerWrong:"Noch nicht richtig. Lies die Erklärung und versuche es erneut.",already:"Dieses Kapitel ist bereits gespeichert. Du kannst es jederzeit wiederholen.",saved:"Kapitel abgeschlossen. Dein Fortschritt wurde gespeichert!",progress:"Abgeschlossen",of:"von",chapters:"Kapiteln",empty:"Wähle links ein Kapitel aus.",language:"Die Sprache des Lehrbuchs entspricht der Sprache der Website."
+},
+en:{
+contents:"Contents",back:"← Back to subjects",open:"Open subject",continue:"Continue",chapter:"CHAPTER",key:"Key idea",diagram:"Position diagram",question:"Knowledge check",mark:"Mark chapter as completed",done:"Chapter completed ✓",previous:"← Previous",next:"Next →",answerCorrect:"Correct! Read the explanation, then mark the chapter as completed.",answerWrong:"Not quite. Read the explanation and try again.",already:"This chapter is already saved in your progress. You can review it anytime.",saved:"Chapter completed. Your progress has been saved!",progress:"Completed",of:"of",chapters:"chapters",empty:"Choose a chapter from the contents on the left.",language:"The textbook language follows the website language."
+}
+};
+function readSchoolProgress(){
+  try{
+    const state=JSON.parse(localStorage.getItem("caSchoolProgress")||"null");
+    if(state&&Array.isArray(state.completed))return {completed:[...new Set(state.completed)],updatedAt:state.updatedAt||null};
+  }catch(error){console.warn("Could not read school progress",error);}
+  return {completed:[],updatedAt:null};
+}
+function writeSchoolProgress(state){
+  state.updatedAt=new Date().toISOString();
+  localStorage.setItem("caSchoolProgress",JSON.stringify(state));
+}
+function schoolCurrentCourses(){return schoolCurriculum[activeLanguage]||schoolCurriculum.ru;}
+function schoolElement(tag,className,text){
+  const element=document.createElement(tag);
+  if(className)element.className=className;
+  if(text!==undefined&&text!==null)element.textContent=text;
+  return element;
+}
+function renderSchool(){
+  const labels=schoolLabels[activeLanguage]||schoolLabels.ru;
+  const courses=schoolCurrentCourses(),progress=readSchoolProgress();
+  const total=courses.reduce((sum,course)=>sum+course.chapters.length,0);
+  const completed=progress.completed.length;
+  $("schoolProgressText").textContent=labels.progress+" "+completed+" "+labels.of+" "+total+" "+labels.chapters;
+  $("schoolProgressPercent").textContent=Math.round(completed/total*100)+"%";
+  $("schoolProgressBar").style.width=(completed/total*100)+"%";
+  const catalog=$("schoolCatalog"),reader=$("schoolCourseReader");
+  if(!schoolCourseId){
+    catalog.hidden=false;reader.hidden=true;catalog.innerHTML="";
+    courses.forEach((course,index)=>{
+      const card=schoolElement("div","card school-course-card");
+      card.append(schoolElement("span","school-course-number",String(index+1).padStart(2,"0")+" / 08"));
+      card.append(schoolElement("h3","",course.title));
+      card.append(schoolElement("p","muted",course.summary));
+      const count=course.chapters.filter(chapter=>progress.completed.includes(chapter.id)).length;
+      const progressText=schoolElement("div","school-course-progress",labels.progress+": "+count+" / "+course.chapters.length);
+      const bar=schoolElement("div","bar");
+      const fill=schoolElement("span","");
+      fill.style.width=(count/course.chapters.length*100)+"%";bar.append(fill);
+      const button=schoolElement("button","primary",count?labels.continue:labels.open);
+      button.addEventListener("click",()=>selectSchoolCourse(course.id));
+      card.append(progressText,bar,button);catalog.append(card);
+    });
+    return;
+  }
+  const course=courses.find(item=>item.id===schoolCourseId);
+  if(!course){schoolCourseId=null;schoolChapterId=null;return renderSchool();}
+  catalog.hidden=true;reader.hidden=false;
+  $("schoolCourseBreadcrumb").textContent=course.title;
+  $("schoolIndexTitle").textContent=labels.contents;
+  $("schoolIndexSummary").textContent=course.summary;
+  if(!schoolChapterId||!course.chapters.some(chapter=>chapter.id===schoolChapterId))schoolChapterId=course.chapters[0].id;
+  const chapterList=$("schoolChapterList");chapterList.innerHTML="";
+  course.chapters.forEach((chapter,index)=>{
+    const button=schoolElement("button","school-chapter-button",String(index+1)+". "+chapter.title);
+    if(chapter.id===schoolChapterId)button.classList.add("active");
+    if(progress.completed.includes(chapter.id))button.classList.add("done");
+    button.addEventListener("click",()=>selectSchoolChapter(chapter.id));
+    chapterList.append(button);
+  });
+  const chapter=course.chapters.find(item=>item.id===schoolChapterId);
+  renderSchoolChapter(course,chapter);
+}
+function selectSchoolCourse(courseId){
+  schoolCourseId=courseId;schoolChapterId=null;schoolAnswerCorrect=false;renderSchool();
+  $("schoolCourseReader").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function selectSchoolChapter(chapterId){
+  schoolChapterId=chapterId;schoolAnswerCorrect=false;renderSchool();
+  $("schoolChapterPage").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function returnSchoolCatalog(){
+  schoolCourseId=null;schoolChapterId=null;schoolAnswerCorrect=false;renderSchool();
+  $("schoolCatalog").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function renderSchoolDiagram(fen,caption){
+  if(!fen||typeof Chess==="undefined")return null;
+  try{
+    const position=new Chess(fen),wrap=schoolElement("figure","school-diagram-wrap"),board=schoolElement("div","board school-diagram");
+    for(let rank=8;rank>=1;rank--){
+      for(let file=0;file<8;file++){
+        const square="abcdefgh"[file]+rank,piece=position.get(square);
+        const cell=schoolElement("div","sq "+(((8-rank+file)%2)?"dark":"light"));
+        if(piece)appendPieceGlyph(cell,piece,square);
+        if(file===0)cell.append(schoolElement("span","coord",String(rank)));
+        if(rank===1)cell.append(schoolElement("span","coord file","abcdefgh"[file]));
+        board.append(cell);
+      }
+    }
+    wrap.append(board,schoolElement("figcaption","school-diagram-caption",caption||""));
+    return wrap;
+  }catch(error){console.warn("Could not render school diagram",error);return null;}
+}
+function renderSchoolChapter(course,chapter){
+  const labels=schoolLabels[activeLanguage]||schoolLabels.ru;
+  const page=$("schoolChapterPage"),progress=readSchoolProgress(),done=progress.completed.includes(chapter.id);
+  schoolAnswerCorrect=done;
+  page.innerHTML="";
+  page.append(schoolElement("div","school-kicker",course.title+" · "+labels.chapter+" "+(course.chapters.findIndex(x=>x.id===chapter.id)+1)));
+  page.append(schoolElement("h2","",chapter.title));
+  page.append(schoolElement("p","school-intro",chapter.intro));
+  chapter.sections.forEach(section=>{
+    const block=schoolElement("section","school-section");
+    block.append(schoolElement("h3","",section.heading),schoolElement("p","",section.body));
+    page.append(block);
+  });
+  if(chapter.fen){
+    const diagram=renderSchoolDiagram(chapter.fen,chapter.diagram);
+    if(diagram){page.append(schoolElement("h3","",labels.diagram),diagram);}
+  }
+  const takeaway=schoolElement("div","school-rule");
+  takeaway.append(schoolElement("strong","",labels.key+": "),document.createTextNode(chapter.takeaway));
+  page.append(takeaway);
+  const check=schoolElement("section","school-check");
+  check.append(schoolElement("h3","",labels.question),schoolElement("p","",chapter.question));
+  const options=schoolElement("div","school-answer-list");
+  chapter.answers.forEach((answer,index)=>{
+    const button=schoolElement("button","school-answer",answer);
+    button.addEventListener("click",()=>answerSchoolQuestion(index));
+    options.append(button);
+  });
+  check.append(options);
+  const feedback=schoolElement("p","school-feedback"," ");
+  feedback.id="schoolAnswerFeedback";
+  if(done)feedback.textContent=labels.already;
+  check.append(feedback);
+  const finish=schoolElement("button","primary",done?labels.done:labels.mark);
+  finish.id="schoolFinishButton";finish.disabled=!done;
+  finish.addEventListener("click",finishSchoolChapter);
+  check.append(finish);
+  page.append(check);
+  const nav=schoolElement("div","school-navigation");
+  const currentIndex=course.chapters.findIndex(x=>x.id===chapter.id);
+  const prev=schoolElement("button","",labels.previous);prev.disabled=currentIndex===0;
+  prev.addEventListener("click",()=>selectSchoolChapter(course.chapters[currentIndex-1].id));
+  const next=schoolElement("button","",labels.next);next.disabled=currentIndex===course.chapters.length-1;
+  next.addEventListener("click",()=>selectSchoolChapter(course.chapters[currentIndex+1].id));
+  nav.append(prev,next);page.append(nav);
+  if(done){
+    chapter.answers.forEach((_,index)=>{
+      const button=options.children[index];if(button)button.disabled=true;
+    });
+  }
+}
+function answerSchoolQuestion(answerIndex){
+  const labels=schoolLabels[activeLanguage]||schoolLabels.ru;
+  const courses=schoolCurrentCourses(),course=courses.find(item=>item.id===schoolCourseId);
+  const chapter=course?.chapters.find(item=>item.id===schoolChapterId);
+  if(!chapter)return;
+  const correct=answerIndex===chapter.correct;
+  schoolAnswerCorrect=correct||readSchoolProgress().completed.includes(chapter.id);
+  const buttons=$("schoolChapterPage").querySelectorAll(".school-answer");
+  buttons.forEach((button,index)=>{
+    button.classList.remove("correct","wrong");
+    if(index===answerIndex)button.classList.add(correct?"correct":"wrong");
+    if(correct)button.disabled=true;
+  });
+  const feedback=$("schoolAnswerFeedback");
+  feedback.textContent=(correct?labels.answerCorrect:labels.answerWrong)+" "+chapter.explanation;
+  $("schoolFinishButton").disabled=!schoolAnswerCorrect||readSchoolProgress().completed.includes(chapter.id);
+  if(readSchoolProgress().completed.includes(chapter.id))$("schoolFinishButton").textContent=labels.done;
+}
+function finishSchoolChapter(){
+  const labels=schoolLabels[activeLanguage]||schoolLabels.ru;
+  const courses=schoolCurrentCourses(),course=courses.find(item=>item.id===schoolCourseId);
+  const chapter=course?.chapters.find(item=>item.id===schoolChapterId);
+  if(!chapter)return;
+  const state=readSchoolProgress();
+  if(!schoolAnswerCorrect&&!state.completed.includes(chapter.id)){
+    $("schoolAnswerFeedback").textContent=labels.answerWrong;
+    return;
+  }
+  if(!state.completed.includes(chapter.id))state.completed.push(chapter.id);
+  writeSchoolProgress(state);
+  $("schoolAnswerFeedback").textContent=labels.saved;
+  $("schoolFinishButton").textContent=labels.done;
+  $("schoolFinishButton").disabled=true;
+  renderSchool();
+}
+
 function show(id){
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===id));
   document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.view===id));
   if(id==="play"){renderBoard();startClockTimer();}
   if(id==="progress"){renderArchive();renderAchievements();renderAnalytics();}
   if(id==="account")renderPersonalCabinet();
+  if(id==="school")renderSchool();
 }
 $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-view]');if(b)show(b.dataset.view)});
-function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderOpenings();renderOpeningStudySelect();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics()}
+function init(){if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderSchool();renderOpenings();renderOpeningStudySelect();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics()}
 
 function snapshotVariant(){variantHistory.push({winner:variantWinner,reason:variantEndReason,checks:{...threeCheckCount}});}
 function snapshotClock(){clockHistory.push({ms:{...clockMs},active:clockActiveColor,enabled:clockEnabled,increment:clockIncrementMs});}
@@ -1950,20 +2144,20 @@ function saveProfile(){
   $("profileMsg").textContent="Профиль сохранён на этом устройстве.";
   renderPersonalCabinet();
 }
-function exportData(){let data={stats:getStats(),profile:localStorage.getItem('caProfile')||'',lessonNotes:getLessonNotes(),tactics:readTacticProgress(),openings:readOpeningProgress(),customPuzzles:customPuzzles,archive:getArchive(),vision:JSON.parse(localStorage.getItem('caVisionStats')||'{"best":0,"sessions":0}')};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='chess-academy-progress.json';a.click();URL.revokeObjectURL(a.href)}
-function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.stats)localStorage.setItem('caStats',JSON.stringify(d.stats));if(d.profile)localStorage.setItem('caProfile',d.profile);if(d.lessonNotes)localStorage.setItem('caLessonNotes',JSON.stringify(d.lessonNotes));if(d.tactics)localStorage.setItem('caTacticProgress',JSON.stringify(d.tactics));if(d.openings)localStorage.setItem('caOpeningProgress',JSON.stringify(d.openings));if(d.customPuzzles){customPuzzles=d.customPuzzles;persistCustomPuzzles();initPuzzleThemes();renderCustomPuzzleList();}if(d.archive)localStorage.setItem('caGameArchive',JSON.stringify(d.archive));if(d.vision)localStorage.setItem('caVisionStats',JSON.stringify(d.vision));renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics();renderPersonalCabinet();alert('Прогресс импортирован.')}catch(err){alert('Файл не распознан.')}};r.readAsText(f)}
+function exportData(){let data={stats:getStats(),profile:localStorage.getItem('caProfile')||'',lessonNotes:getLessonNotes(),school:readSchoolProgress(),tactics:readTacticProgress(),openings:readOpeningProgress(),customPuzzles:customPuzzles,archive:getArchive(),vision:JSON.parse(localStorage.getItem('caVisionStats')||'{"best":0,"sessions":0}')};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='chess-academy-progress.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d.stats)localStorage.setItem('caStats',JSON.stringify(d.stats));if(d.profile)localStorage.setItem('caProfile',d.profile);if(d.lessonNotes)localStorage.setItem('caLessonNotes',JSON.stringify(d.lessonNotes));if(d.school)localStorage.setItem('caSchoolProgress',JSON.stringify(d.school));if(d.tactics)localStorage.setItem('caTacticProgress',JSON.stringify(d.tactics));if(d.openings)localStorage.setItem('caOpeningProgress',JSON.stringify(d.openings));if(d.customPuzzles){customPuzzles=d.customPuzzles;persistCustomPuzzles();initPuzzleThemes();renderCustomPuzzleList();}if(d.archive)localStorage.setItem('caGameArchive',JSON.stringify(d.archive));if(d.vision)localStorage.setItem('caVisionStats',JSON.stringify(d.vision));renderStats();renderTacticStats();renderArchive();renderAchievements();renderAnalytics();renderPersonalCabinet();renderSchool();alert('Прогресс импортирован.')}catch(err){alert('Файл не распознан.')}};r.readAsText(f)}
 function botMode(){return $('mode').value==='bot'}
 
 Object.assign(window, {
   show, newGame, openLesson, completeLesson, nextPuzzle, hintPuzzle, resetTacticPuzzle, createCustomPuzzle, deleteCustomPuzzle, setPuzzleMode, setPuzzleTheme, startPuzzleRush, stopPuzzleRush,
   undo, resetGame, flipBoard, copyPGN, completePromotion, cancelPromotion, checkStockfish, analyzePGNwithEngine, loadEngineReviewPosition,
-  loadOpening, startOpeningQuiz, nextOpeningQuiz, answerOpeningQuiz, closeOpeningQuiz, renderOpeningStudySelect, renderOpeningStudyStats, studyOpening, startOpeningStudy, advanceOpeningStudy, renderOpeningStudyBoard, clickOpeningStudySquare, hintOpeningStudy, showOpeningStudyMove, restartOpeningStudy, completeOpeningStudy, closeOpeningStudy, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, loadCustomFen, copyCurrentFEN, loadEndgame, startVisionTrainer, stopVisionTrainer, visionSquareClick, loadArchivedGame, copyArchivePGN, renderArchive, renderAchievements, renderAnalytics, saveProfile, exportData, importData, setLanguage, checkLessonAnswer, saveLessonNote, saveCabinetNote, deleteLessonNote, renderPersonalCabinet
+  loadOpening, startOpeningQuiz, nextOpeningQuiz, answerOpeningQuiz, closeOpeningQuiz, renderOpeningStudySelect, renderOpeningStudyStats, studyOpening, startOpeningStudy, advanceOpeningStudy, renderOpeningStudyBoard, clickOpeningStudySquare, hintOpeningStudy, showOpeningStudyMove, restartOpeningStudy, completeOpeningStudy, closeOpeningStudy, analyzePGN, fixPGNResult, loadAnalyzedPGNToBoard, loadCustomFen, copyCurrentFEN, loadEndgame, startVisionTrainer, stopVisionTrainer, visionSquareClick, loadArchivedGame, copyArchivePGN, renderArchive, renderAchievements, renderAnalytics, saveProfile, exportData, importData, setLanguage, checkLessonAnswer, saveLessonNote, saveCabinetNote, deleteLessonNote, renderPersonalCabinet, renderSchool, selectSchoolCourse, selectSchoolChapter, returnSchoolCatalog, answerSchoolQuestion, finishSchoolChapter
 });
 
 const uiTranslations={
 de:{
 "Главная":"Startseite","Играть":"Spielen","Уроки":"Lektionen","Задачи":"Aufgaben","Дебюты":"Eröffnungen","Практика":"Training","Анализ PGN":"PGN-Analyse","Прогресс":"Fortschritt","Личный кабинет":"Mein Bereich",
-"Язык":"Sprache","ТВОЙ ПУТЬ К ТУРНИРАМ":"DEIN WEG ZUM TURNIER","Думай глубже. Играй сильнее.":"Denke tiefer. Spiele stärker.","Персональная шахматная академия: тренировки, тактика, дебютный репертуар и разбор партий.":"Deine persönliche Schachakademie: Training, Taktik, Eröffnungen und Partienanalyse.","Начать тренировку →":"Training starten →",
+"Язык":"Sprache","Шахматная школа":"Schachschule","Последовательный учебник из восьми направлений: читай главы, изучай диаграммы, отвечай на вопросы и сохраняй пройденный материал.":"Ein strukturiertes Lehrbuch mit acht Themen: Lies Kapitel, studiere Diagramme, beantworte Fragen und speichere deinen Fortschritt.","Язык учебника совпадает с языком сайта. Переключай русский, English или Deutsch в меню вверху.":"Die Sprache des Lehrbuchs entspricht der Sprache der Website. Wähle oben Russisch, Englisch oder Deutsch.","ТВОЙ ПУТЬ К ТУРНИРАМ":"DEIN WEG ZUM TURNIER","Думай глубже. Играй сильнее.":"Denke tiefer. Spiele stärker.","Персональная шахматная академия: тренировки, тактика, дебютный репертуар и разбор партий.":"Deine persönliche Schachakademie: Training, Taktik, Eröffnungen und Partienanalyse.","Начать тренировку →":"Training starten →",
 "ОБУЧЕНИЕ":"LERNEN","Уроков пройдено":"Abgeschlossene Lektionen","ТАКТИКА":"TAKTIK","Решено задач":"Gelöste Aufgaben","Тренировочных партий":"Trainingspartien","Турнирная подготовка":"Turniervorbereitung","Системная работа над качеством решений.":"Systematisch bessere Entscheidungen treffen.","Продолжить обучение":"Weiterlernen",
 "УРОК":"LEKTION","Активность фигур":"Aktivität der Figuren","Как улучшать положение фигур и создавать угрозы.":"Figuren verbessern und Drohungen aufbauen.","Открыть урок":"Lektion öffnen","Вилка конём":"Springergabel","Найди ход, который создаёт две угрозы одновременно.":"Finde den Zug, der zwei Drohungen gleichzeitig schafft.","Решать задачи":"Aufgaben lösen","Партия против компьютера":"Partie gegen den Computer","Играй белыми против простого встроенного бота.":"Spiele Weiß gegen den eingebauten Trainingsbot.","Начать партию":"Partie starten",
 "Игровая доска":"Spielbrett","Назад":"Zurück","Новая партия":"Neue Partie","Перевернуть":"Brett drehen","Копировать PGN":"PGN kopieren","Ход белых":"Weiß am Zug","Режим игры":"Spielmodus","Игра вдвоём на одном устройстве":"Zwei Spieler an einem Gerät","Против компьютера · Stockfish":"Gegen den Computer · Stockfish","Сила компьютера":"Spielstärke des Computers","Новичок":"Anfänger","Любитель":"Gelegenheitsspieler","Клубный уровень":"Vereinsniveau","Сильный":"Stark","Максимальная сила":"Maximale Stärke","Вариант партии":"Spielvariante","Классические шахматы":"Klassisches Schach","Три шаха":"Drei-Schach","Король горы":"King of the Hill","Контроль времени":"Bedenkzeit","Без часов":"Ohne Uhr","БЕЛЫЕ":"WEISS","ЧЁРНЫЕ":"SCHWARZ",
@@ -1982,7 +2176,7 @@ de:{
 },
 en:{
 "Главная":"Home","Играть":"Play","Уроки":"Lessons","Задачи":"Puzzles","Дебюты":"Openings","Практика":"Practice","Анализ PGN":"PGN Analysis","Прогресс":"Progress","Личный кабинет":"Personal cabinet",
-"Язык":"Language","ТВОЙ ПУТЬ К ТУРНИРАМ":"YOUR ROAD TO TOURNAMENTS","Думай глубже. Играй сильнее.":"Think deeper. Play stronger.","Персональная шахматная академия: тренировки, тактика, дебютный репертуар и разбор партий.":"Your personal chess academy: training, tactics, opening repertoire and game analysis.","Начать тренировку →":"Start training →",
+"Язык":"Language","Шахматная школа":"Chess School","Последовательный учебник из восьми направлений: читай главы, изучай диаграммы, отвечай на вопросы и сохраняй пройденный материал.":"A structured textbook with eight subjects: read chapters, study diagrams, answer questions and save your progress.","Язык учебника совпадает с языком сайта. Переключай русский, English или Deutsch в меню вверху.":"The textbook follows the website language. Choose Russian, English or German in the selector above.","ТВОЙ ПУТЬ К ТУРНИРАМ":"YOUR ROAD TO TOURNAMENTS","Думай глубже. Играй сильнее.":"Think deeper. Play stronger.","Персональная шахматная академия: тренировки, тактика, дебютный репертуар и разбор партий.":"Your personal chess academy: training, tactics, opening repertoire and game analysis.","Начать тренировку →":"Start training →",
 "ОБУЧЕНИЕ":"LEARNING","Уроков пройдено":"Lessons completed","ТАКТИКА":"TACTICS","Решено задач":"Puzzles solved","Тренировочных партий":"Training games","Турнирная подготовка":"Tournament preparation","Системная работа над качеством решений.":"Systematic work on decision quality.","Продолжить обучение":"Continue learning",
 "УРОК":"LESSON","Активность фигур":"Piece activity","Как улучшать положение фигур и создавать угрозы.":"Improve your pieces and create threats.","Открыть урок":"Open lesson","Вилка конём":"Knight fork","Найди ход, который создаёт две угрозы одновременно.":"Find the move that creates two threats at once.","Решать задачи":"Solve puzzles","Партия против компьютера":"Game against the computer","Играй белыми против простого встроенного бота.":"Play White against the built-in training bot.","Начать партию":"Start a game",
 "Игровая доска":"Game board","Назад":"Back","Новая партия":"New game","Перевернуть":"Flip board","Копировать PGN":"Copy PGN","Ход белых":"White to move","Режим игры":"Game mode","Игра вдвоём на одном устройстве":"Two players on one device","Против компьютера · Stockfish":"Play against Stockfish","Сила компьютера":"Computer strength","Новичок":"Beginner","Любитель":"Casual","Клубный уровень":"Club level","Сильный":"Strong","Максимальная сила":"Maximum strength","Вариант партии":"Game variant","Классические шахматы":"Standard chess","Три шаха":"Three-check","Король горы":"King of the Hill","Контроль времени":"Time control","Без часов":"No clock","БЕЛЫЕ":"WHITE","ЧЁРНЫЕ":"BLACK",
@@ -2049,6 +2243,7 @@ function setLanguage(language){
     en:"Chess Academy — Chess Academy"
   };
   document.title=titles[activeLanguage];
+  if(typeof renderSchool==="function")renderSchool();
 }
 function initLanguageSelector(){
   const selector=$("languageSelect");
