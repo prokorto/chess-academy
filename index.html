@@ -479,6 +479,20 @@ input,select,textarea{
 .engine-review-item{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .engine-review-item summary{cursor:pointer;font-weight:700;line-height:1.55}
 .engine-review-item p{margin:10px 0;overflow-wrap:anywhere;line-height:1.55}
+.thinking-academy{margin-top:16px;background:linear-gradient(145deg,#2c261f,#211d18)}
+.thinking-academy h3{margin:10px 0}
+.thinking-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.thinking-tabs button{min-width:0;text-align:left;white-space:normal}
+.thinking-tabs button.active{border-color:var(--gold);background:#80643a;color:#fff4dc}
+.thinking-content{border:1px solid var(--line,#5b4b36);border-radius:12px;padding:14px;margin-top:12px}
+.thinking-content h4{margin:14px 0 7px}
+.thinking-content ol{padding-left:22px}
+.thinking-content li{margin:7px 0;color:var(--muted)}
+.thinking-check textarea{width:100%;margin:7px 0 10px}
+.thinking-progress{margin-top:16px}
+.thinking-progress .progress-track{height:8px;border-radius:20px;background:#514838;overflow:hidden;margin-top:8px}
+.thinking-progress .progress-track span{display:block;width:0;height:100%;background:var(--gold);transition:width .2s ease}
+@media(max-width:600px){.thinking-tabs{grid-template-columns:1fr}.thinking-content{padding:12px}}
 .calculation-trainer{margin-top:16px;background:linear-gradient(145deg,#2c261f,#211d18)}
 .calculation-trainer h3{margin:10px 0}
 .calculation-trainer .field{margin:7px 0 12px}
@@ -657,6 +671,37 @@ input,select,textarea{
         </div>
         <p id="calculationFeedback" class="status" aria-live="polite"></p>
         <ol id="calculationLine" class="engine-review-list"></ol>
+      </div>
+    </section>
+    <section class="card thinking-academy" id="thinkingAcademy">
+      <span class="pill">ШКОЛА ШАХМАТНОГО МЫШЛЕНИЯ</span>
+      <h3>Развивай пять ключевых навыков</h3>
+      <p class="muted">Выбирай тему, изучай алгоритм и применяй его к текущей позиции. Отмечай освоенные темы — прогресс сохранится на этом устройстве.</p>
+      <div class="thinking-tabs" id="thinkingTabs">
+        <button type="button" data-thinking="vision" class="active">Шахматное зрение</button>
+        <button type="button" data-thinking="position">Позиционное мышление</button>
+        <button type="button" data-thinking="planning">Планирование</button>
+        <button type="button" data-thinking="defense">Защита</button>
+        <button type="button" data-thinking="analysis">Самостоятельный анализ</button>
+      </div>
+      <div class="thinking-content" aria-live="polite">
+        <span class="pill" id="thinkingStage">НАВЫК 1 ИЗ 5</span>
+        <h4 id="thinkingTitle">Шахматное зрение</h4>
+        <p id="thinkingGoal"></p>
+        <h4>Алгоритм мышления</h4>
+        <ol id="thinkingSteps"></ol>
+        <h4>Практика на текущей позиции</h4>
+        <p id="thinkingExercise"></p>
+        <div class="thinking-check">
+          <label for="thinkingReflection">Мой вывод</label>
+          <textarea id="thinkingReflection" rows="3" placeholder="Запиши, что заметил и почему..."></textarea>
+          <button type="button" class="primary" id="thinkingComplete" onclick="completeThinkingModule()">Отметить тему освоенной</button>
+          <p class="muted" id="thinkingFeedback" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="thinking-progress">
+        <strong id="thinkingProgressText">Освоено: 0 из 5</strong>
+        <div class="progress-track"><span id="thinkingProgressBar"></span></div>
       </div>
     </section>
   </div>
@@ -1278,7 +1323,7 @@ function show(id){
   if(id==="lessons")renderLessons();
 }
 $('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-view]');if(b)show(b.dataset.view)});
-function init(){renderTrainingPlan();renderReviewQueue();if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();updateChessSoundToggle();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderSchool();renderOpenings();renderOpeningStudySelect();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics();initMateTrainer()}
+function init(){renderThinkingAcademy();$("thinkingTabs").addEventListener("click",event=>{const button=event.target.closest("button[data-thinking]");if(button)selectThinkingModule(button.dataset.thinking)});renderTrainingPlan();renderReviewQueue();if(typeof Chess==='undefined'){$('gameStatus').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет-подключение.';return}game=new Chess();updateChessSoundToggle();gameSaved=false;history=[];configureGameSession(false);renderBoard();renderLessons();renderSchool();renderOpenings();renderOpeningStudySelect();initPuzzleThemes();renderPuzzle();renderStats();renderTacticStats();renderCustomPuzzleList();renderArchive();renderAchievements();renderAnalytics();initMateTrainer()}
 
 function snapshotVariant(){variantHistory.push({winner:variantWinner,reason:variantEndReason,checks:{...threeCheckCount}});}
 function snapshotClock(){clockHistory.push({ms:{...clockMs},active:clockActiveColor,enabled:clockEnabled,increment:clockIncrementMs});}
@@ -2374,6 +2419,39 @@ function nextPuzzle(){
   }else recordTacticSkip();
   renderPuzzle();
 }
+const thinkingModules=[
+{id:"vision",title:"Шахматное зрение",goal:"Научись быстро замечать шахи, взятия, прямые угрозы, связки и незащищённые фигуры.",steps:["Сначала перечисли все шахи для обеих сторон.","Проверь все возможные взятия и фигуры, которые после них останутся без защиты.","Найди связки, двойные удары, вскрытые нападения и слабые поля.","После каждого хода соперника спроси: что изменилось и что теперь под ударом?"],exercise:"Посмотри на текущую задачу. Не двигай фигуры сразу: назови все шахи, взятия и угрозы, доступные стороне, которая ходит. Затем найди самую опасную угрозу соперника."},
+{id:"position",title:"Позиционное мышление",goal:"Оценивай не только тактику, но и качество фигур, пешечную структуру, пространство и безопасность короля.",steps:["Определи, у кого безопаснее король и больше пространства.","Найди свою худшую по активности фигуру.","Сравни пешечные слабости: изолированные, отсталые и сдвоенные пешки.","Улучши фигуру или создай слабость, которую можно атаковать."],exercise:"В текущей позиции выбери свою наименее активную фигуру. Найди поле, где она будет стоять лучше, и объясни, что улучшится после её перевода."},
+{id:"planning",title:"Планирование",goal:"Строй план из нескольких логичных действий, а не выбирай ход только потому, что он выглядит активным.",steps:["Оцени особенности позиции: центр, короли, открытые линии и слабости.","Сформулируй одну конкретную цель.","Найди два-три хода, которые могут приблизить тебя к цели.","После каждого ответа соперника перепроверь план — не продолжай автоматически."],exercise:"Сформулируй план для текущей позиции одним предложением. Затем запиши первый ход плана и назови лучший способ, которым соперник может ему помешать."},
+{id:"defense",title:"Защита",goal:"Научись находить угрозы соперника и выбирать точную защиту, не ухудшая позицию без необходимости.",steps:["Определи, чем именно угрожает последний ход соперника.","Проверь, есть ли немедленный шах, мат или выигрыш материала.","Сравни способы защиты: уйти, защитить, разменять, перекрыть линию или создать контругрозу.","После выбранной защиты проверь, не появилась ли новая тактика."],exercise:"Представь, что соперник получил ход первым. Найди его самый неприятный шах, взятие или угрозу. Запиши два способа защиты и выбери более надёжный."},
+{id:"analysis",title:"Самостоятельный анализ",goal:"Оценивай ход по причинам и последствиям, а не по тому, совпал ли он с рекомендацией движка.",steps:["До просмотра движка запиши свой ход и идею.","Рассчитай наиболее вероятный ответ соперника и своё продолжение.","Оцени конечную позицию: материал, безопасность королей, активность и угрозы.","Только после этого сравни свой вариант с Stockfish и найди конкретную причину расхождения."],exercise:"Выбери ход в текущей задаче и запиши, какую идею он реализует. Предскажи ответ соперника и объясни, почему конечная позиция лучше или хуже начальной."}
+];
+let activeThinkingModule="vision";
+function readThinkingProgress(){try{const x=JSON.parse(localStorage.getItem("caThinkingProgress")||"{}");return x&&typeof x==="object"?x:{}}catch(error){return {}}}
+function renderThinkingAcademy(){
+ const module=thinkingModules.find(x=>x.id===activeThinkingModule)||thinkingModules[0],progress=readThinkingProgress(),done=!!progress[module.id];
+ $("thinkingTabs").querySelectorAll("button").forEach(button=>button.classList.toggle("active",button.dataset.thinking===module.id));
+ $("thinkingStage").textContent=translateAcademyText("НАВЫК")+" "+(thinkingModules.indexOf(module)+1)+" "+translateAcademyText("ИЗ")+" 5";
+ $("thinkingTitle").textContent=translateAcademyText(module.title);
+ $("thinkingGoal").textContent=translateAcademyText(module.goal);
+ $("thinkingSteps").replaceChildren();
+ module.steps.forEach(step=>{const li=document.createElement("li");li.textContent=translateAcademyText(step);$("thinkingSteps").append(li)});
+ $("thinkingExercise").textContent=translateAcademyText(module.exercise);
+ $("thinkingComplete").textContent=translateAcademyText(done?"Отметить как неосвоенную":"Отметить тему освоенной");
+ $("thinkingFeedback").textContent=done?translateAcademyText("Эта тема отмечена как освоенная. Возвращайся к ней для повторения."):"";
+ $("thinkingReflection").value=progress[module.id]?.reflection||"";
+ const count=thinkingModules.filter(x=>progress[x.id]).length;
+ $("thinkingProgressText").textContent=translateAcademyText("Освоено:")+" "+count+" "+translateAcademyText("из")+" 5";
+ $("thinkingProgressBar").style.width=(count/5*100)+"%";
+}
+function completeThinkingModule(){
+ const progress=readThinkingProgress(),existing=!!progress[activeThinkingModule];
+ if(existing)delete progress[activeThinkingModule];
+ else progress[activeThinkingModule]={reflection:$("thinkingReflection").value.trim(),date:new Date().toISOString()};
+ localStorage.setItem("caThinkingProgress",JSON.stringify(progress));
+ renderThinkingAcademy();
+}
+function selectThinkingModule(id){if(!thinkingModules.some(x=>x.id===id))return;activeThinkingModule=id;renderThinkingAcademy()}
 let calculationTraining=null;
 function normalizeCalculationGuess(value){
   return String(value||"").trim().replace(/[+#?!]/g,"").replace(/0-0-0/g,"O-O-O").replace(/0-0/g,"O-O").toLowerCase();
