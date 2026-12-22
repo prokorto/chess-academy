@@ -765,6 +765,7 @@ input,select,textarea{
     <option value="queenRook">Ферзь и ладья</option>
     <option value="queenBishop">Ферзь и слон</option>
     <option value="twoKnights">Два коня · особый случай</option>
+    <option value="all">♟ Смешанная тренировка · все окончания</option>
   </select>
   <div class="mate-training-layout">
     <div>
@@ -2689,24 +2690,34 @@ const mateTrainingPositions={
   queenBishop:{name:"Ферзь и слон",fen:"4k3/8/8/8/8/8/8/2B1KQ2 w - - 0 1",goal:"Используй ферзя и слона, чтобы контролировать пути отхода и поставить мат.",tip:"Согласуй диагонали слона с линиями ферзя. Следи, чтобы король не получил свободное поле."},
   twoKnights:{name:"Два коня",fen:"4k3/8/8/8/8/5N2/8/1N2K3 w - - 0 1",goal:"Изучи окончание с двумя конями против одинокого короля.",tip:"Важно знать теорию: двумя конями нельзя форсировать мат против правильно защищающегося одинокого короля. Не путай возможный мат после ошибки с форсированным выигрышем."}
 };
-let mateTrainingGame=null,mateTrainingHistory=[],mateTrainingSelected=null,mateTrainingBusy=false,mateTrainingMoveLog=[],mateTrainingWins=0,mateTrainingAttempts=0;
+let mateTrainingGame=null,mateTrainingHistory=[],mateTrainingSelected=null,mateTrainingBusy=false,mateTrainingMoveLog=[],mateTrainingWins=0,mateTrainingAttempts=0,mateTrainingActiveType=null,mateTrainingAllQueue=[];
 function mateTrainingPieceGlyph(piece){
   if(!piece)return "";
   return glyph[piece.color][piece.type];
 }
 function startMateTraining(){
   if(typeof Chess!=="function")return;
-  const type=$("mateTrainingType").value,item=mateTrainingPositions[type];
+  const selectedType=$("mateTrainingType").value;
+  let type=selectedType;
+  if(selectedType==="all"){
+    if(!mateTrainingAllQueue.length){
+      mateTrainingAllQueue=Object.keys(mateTrainingPositions).sort(()=>Math.random()-.5);
+      if(mateTrainingAllQueue.length>1&&mateTrainingAllQueue[0]===mateTrainingActiveType)mateTrainingAllQueue.push(mateTrainingAllQueue.shift());
+    }
+    type=mateTrainingAllQueue.shift();
+  }
+  const item=mateTrainingPositions[type];
   if(!item)return;
   try{
     mateTrainingGame=new Chess(item.fen);
+    mateTrainingActiveType=type;
     mateTrainingHistory=[mateTrainingGame.fen()];
     mateTrainingSelected=null;mateTrainingBusy=false;mateTrainingMoveLog=[];
     mateTrainingAttempts++;
-    $("mateTrainingGoal").textContent=item.goal;
+    $("mateTrainingGoal").textContent=(selectedType==="all"?"Смешанная тренировка · "+item.name+". ":"")+item.goal;
     $("mateTrainingTip").textContent=item.tip;
-    $("mateTrainingStatus").textContent="Твой ход. Белые играют против чёрного короля.";
-    if(type==="twoKnights")$("mateTrainingStatus").textContent="Особый случай: два коня не могут форсировать мат против точной защиты.";
+    $("mateTrainingStatus").textContent=selectedType==="all"?"Смешанная тренировка: "+item.name+". Твой ход — поставь мат чёрному королю.":"Твой ход. Белые играют против чёрного короля.";
+    if(type==="twoKnights")$("mateTrainingStatus").textContent="Особый случай · Два коня: форсировать мат против точной защиты одинокого короля нельзя. Изучи ограничения и не допускай пата.";
     renderMateTrainingBoard();renderMateTrainingMoves();updateMateTrainingStats();
   }catch(error){$("mateTrainingStatus").textContent="Не удалось загрузить позицию: "+(error.message||error);}
 }
@@ -2785,7 +2796,7 @@ function hintMateTraining(){
     const test=new Chess(mateTrainingGame.fen());test.move({from:move.from,to:move.to,promotion:"q"});
     if(test.isCheckmate()){$("mateTrainingStatus").textContent="Подсказка: найден мат в один ход — "+move.san+".";return;}
   }
-  const type=$("mateTrainingType").value;
+  const type=mateTrainingActiveType||$("mateTrainingType").value;
   $("mateTrainingStatus").textContent=type==="bishopKnight"?"Подсказка: направляй короля в угол цвета слона и подключай коня.":type==="twoBishops"?"Подсказка: отрезай короля диагоналями двух слонов, постепенно сокращая его пространство.":"Подсказка: отнимай у короля пространство, не подставляй фигуры и подключай своего короля.";
 }
 function renderMateTrainingMoves(){
