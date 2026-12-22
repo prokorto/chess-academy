@@ -581,6 +581,7 @@
     </div><button type="button" onclick="cancelPromotion()">Отмена</button>
   </div>
 </div>
+<script src="./vendor/chess.js?v=1.4.0"></script>
 <script type="module">
 const $=id=>document.getElementById(id);
 let Chess = null;
@@ -2774,23 +2775,30 @@ en: [
 
 async function loadChessLibrary() {
   try {
-    let loaded;
-    try {
-      loaded = await import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm');
-    } catch (primaryError) {
-      loaded = await import('https://esm.sh/chess.js@1.4.0');
+    let loaded = null;
+    // Prefer the version stored with Chess Academy. This avoids CDN outages,
+    // blocked third-party scripts and inconsistent board rendering.
+    if (window.ChessJsLocal && typeof window.ChessJsLocal.Chess === 'function') {
+      loaded = window.ChessJsLocal;
+    } else {
+      try {
+        loaded = await import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm');
+      } catch (primaryError) {
+        loaded = await import('https://esm.sh/chess.js@1.4.0');
+      }
     }
     if (!loaded || typeof loaded.Chess !== 'function') {
-      throw new Error('В загруженном модуле не найден класс Chess.');
+      throw new Error('В локальной и резервных версиях не найден класс Chess.');
     }
     Chess = loaded.Chess;
     puzzles = buildPuzzleBank();
     customPuzzles = loadCustomPuzzles();
     openings = buildOpeningLibrary();
     init();
+    console.info('Chess Academy: шахматная библиотека готова; задач:',puzzles.length,'дебютов:',openings.length);
   } catch (error) {
     console.error('Chess Academy: chess.js failed to load', error);
-    $('gameStatus').innerHTML = 'Не удалось загрузить библиотеку шахматных правил. Проверь доступ к CDN и нажми «Повторить загрузку». <button type="button" onclick="location.reload()">Повторить загрузку</button>';
+    $('gameStatus').innerHTML = 'Не удалось загрузить шахматные правила. Обнови страницу. <button type="button" onclick="location.reload()">Повторить загрузку</button>';
   }
 }
 initLanguageSelector();
