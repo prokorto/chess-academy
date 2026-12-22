@@ -2727,7 +2727,7 @@ function renderMateTrainingBoard(){
     button.onclick=()=>clickMateTrainingSquare(square);
     board.append(button);
   }
-  $("mateTrainingUndo").disabled=mateTrainingHistory.length<3||mateTrainingBusy;
+  $("mateTrainingUndo").disabled=mateTrainingHistory.length<2||mateTrainingBusy;
 }
 function clickMateTrainingSquare(square){
   if(!mateTrainingGame||mateTrainingBusy||mateTrainingGame.isGameOver()||mateTrainingGame.turn()!=="w")return;
@@ -2771,8 +2771,8 @@ function finishMateTraining(won,message=""){
   renderMateTrainingBoard();renderMateTrainingMoves();updateMateTrainingStats();
 }
 function undoMateTraining(){
-  if(!mateTrainingGame||mateTrainingBusy||mateTrainingHistory.length<3)return;
-  mateTrainingHistory.splice(-2);
+  if(!mateTrainingGame||mateTrainingBusy||mateTrainingHistory.length<2)return;
+  mateTrainingHistory.splice(mateTrainingHistory.length===2?-1:-2);
   mateTrainingGame=new Chess(mateTrainingHistory[mateTrainingHistory.length-1]);
   mateTrainingSelected=null;mateTrainingMoveLog.splice(-2);
   $("mateTrainingStatus").textContent="Ход отменён. Продолжай.";
